@@ -105,7 +105,8 @@ for A in armv7 aarch64; do
 			set -- $pair; before "$1" "$2" && ok "$A: $1 before $2" || bad "$A: $1 is not before $2"
 		done
 	else
-		for pair in "xx70/tsx-xx70-boot-tools xx70/tsx-xx70-kernel-lts" "xx70/tsx-xx70-boot-tools xx70/tsx-xx70-kernel-stable"; do
+		for pair in "xx70/tsx-xx70-boot-tools xx70/tsx-xx70-kernel-lts" "xx70/tsx-xx70-boot-tools xx70/tsx-xx70-kernel-stable" \
+			"uc-pxx/uc-pxx-boot-tools uc-pxx/uc-pxx-kernel-lts"; do
 			set -- $pair; before "$1" "$2" && ok "$A: $1 before $2" || bad "$A: $1 is not before $2"
 		done
 	fi
