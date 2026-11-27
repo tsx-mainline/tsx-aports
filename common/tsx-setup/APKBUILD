@@ -9,8 +9,15 @@
 # 0.3.11: the setup page shows ORIENTATION_HW of hw.conf as the default orientation.
 # 0.3.12: the setup page shows the distance field for a tof sensor only. Needs
 # tsx_presence.py of tsx-base 0.3.12.
+# 0.3.12.1 (stable backport, tsx-linux-common backport-0.3.12.1-setup = v0.3.12 +
+# one commit): the two setup-page security fixes of 0.3.13_pre20261126 in
+# tsx-setupd only. Without the tsx-ha plugin only an HA_URL that a person set
+# gives "Log in with Home Assistant" (no login from the origin of KIOSK_URL); a
+# loopback request is served only with the Host 127.0.0.1, localhost or [::1]
+# and the port of the page (else 403). The sum is zeros until the tag v0.3.12.1
+# exists; then abuild checksum.
 pkgname=tsx-setup
-pkgver=0.3.12
+pkgver=0.3.12.1
 pkgrel=0
 pkgdesc="TSX on-panel setup page and its root helper"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -35,5 +42,5 @@ package() {
 }
 
 sha512sums="
-ee4604a0f44d3e47dc14485e134c366d45040543094731fe2f74e4dff828eed6c24e3c0cb8124608afd3601b4079340ecf3b91937827150376192ee6b42aa684  tsx-linux-common-0.3.12.tar.gz
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000  tsx-linux-common-0.3.12.1.tar.gz
 "
