@@ -15,7 +15,7 @@
 # d11b30e): kiosk-session waits up to KIOSK_URL_WAIT (30 s) for the server of
 # KIOSK_URL before the browser starts. The sum is zeros until the tag
 # v0.3.13_pre20261122 exists; then abuild checksum.
-# 0.3.13_pre20261128 (tsx-linux-common f5f8c02 on the release 9b8efbe): the
+# 0.3.13_pre20261128 (tsx-linux-common 5973941 on the release 9b8efbe): the
 # DevTools port of the browser stays on 127.0.0.1:9222 without
 # --remote-allow-origins=*, so no web page can open it. The sum is zeros until
 # the tag v0.3.13_pre20261128 exists; then abuild checksum.
