@@ -263,22 +263,39 @@ apkbuild_subpackages() {
 }
 
 # check_built_apks DIR CAT MARK VER-rREL NAME...: the check of the UC-P10
-# safety rules by content (scripts/check-rules-content.sh --category CAT) for
-# each .apk that one build wrote to DIR: NAME-VER-rREL.apk of the package (the
-# first NAME, which must exist) and of each subpackage, and every other .apk
-# in DIR that is newer than the file MARK (made just before abuild), so an
-# .apk with a name that the recipe does not give is checked too. An .apk that
-# fails is removed. It returns 1 when one failed or the package is missing.
+# safety rules by content (scripts/check-rules-content.sh) for each .apk that
+# one build wrote: NAME-VER-rREL.apk in DIR of the package (the first NAME,
+# which must exist) and of each subpackage, and every .apk newer than the file
+# MARK (made just before abuild) in DIR and anywhere under $REPO/packages, so
+# an .apk with a name that the recipe does not give, a subpackage with its own
+# arch= (abuild writes it to the folder of that arch) and an .apk of a recipe
+# that sets repo= are checked too. An .apk in DIR is checked with --category
+# CAT, one in another packages/v3.24/<category>/<arch> folder with the category
+# of that folder, any other one without --category (board.sh guarded). A link
+# is refused. An .apk that fails is removed. It returns 1 when one failed or
+# the package is missing.
 check_built_apks() {
-	local dir=$1 cat=$2 mark=$3 vr=$4 n f files rc=0
+	local dir=$1 cat=$2 mark=$3 vr=$4 n f c rel files rc=0
 	shift 4
 	[ -f "$dir/$1-$vr.apk" ] || { echo "build.sh: no $dir/$1-$vr.apk after the build" >&2; return 1; }
 	files=$( { for n in "$@"; do if [ -f "$dir/$n-$vr.apk" ]; then echo "$dir/$n-$vr.apk"; fi; done
-		find "$dir" -maxdepth 1 -type f -name '*.apk' -newer "$mark"; } | sort -u)
+		find "$dir" -maxdepth 1 \( -type f -o -type l \) -name '*.apk' -newer "$mark"
+		[ ! -d "$REPO/packages" ] || find "$REPO/packages" \( -type f -o -type l \) -name '*.apk' -newer "$mark"; } | sort -u)
 	while IFS= read -r f; do
 		[ -n "$f" ] || continue
-		if ! bash "$REPO/scripts/check-rules-content.sh" --category "$cat" "$f"; then
-			rm -f "$f"; echo "build.sh: removed $f" >&2; rc=1
+		# An .apk outside DIR (a subpackage with another arch=, a recipe that
+		# sets repo=): the category of the folder it is in; any other place
+		# gets no --category (board.sh guarded).
+		case $f in
+		"$dir"/*/*) c=;;
+		"$dir"/*) c=$cat;;
+		"$REPO"/packages/v3.24/*/*/*.apk) rel=${f#"$REPO/packages/v3.24/"}; case $rel in */*/*/*) c=;; *) c=${rel%%/*};; esac;;
+		*) c=;;
+		esac
+		if [ -L "$f" ] || ! bash "$REPO/scripts/check-rules-content.sh" ${c:+--category "$c"} "$f" </dev/null; then
+			rm -f "$f" 2>/dev/null || true
+			if [ -e "$f" ] || [ -L "$f" ]; then echo "build.sh: could not remove $f (the run fails)"; else echo "build.sh: removed $f"; fi >&2
+			rc=1
 		fi
 	done <<<"$files"
 	return $rc

@@ -143,11 +143,33 @@ mk put "$T/other" usr/local/lib/tsx/board.sh; cp "$T/p.apk" "$D/b-1-r0.apk"; cp 
 cb "$D" xx60 "$T/mark" 1-r0 b b-kiosk && ok "an xx60 package and subpackage with their own board.sh pass" || bad "an xx60 board.sh package refused"
 D=$T/pk/common/aarch64; mkdir -p "$D"; cp "$T/p.apk" "$D/b-1-r0.apk"
 cb "$D" common "$T/mark" 1-r0 b && bad "a common package with an unlisted board.sh passed" || ok "a common package with an unlisted board.sh refused"
+echo "-- an .apk that the build wrote outside DIR, a link, a file that cannot be removed (review MINOR-1, NIT-2)"
+R2=$T/repo2; P2=$R2/packages/v3.24
+mkdir -p "$R2/scripts" "$P2/common/aarch64" "$P2/common/armv7" "$P2/xx60/armv7"; cp "$S" "$R2/scripts/"
+cbr() { ( TSX_APORTS_BUILD_SH_SOURCE_ONLY=1 . "$ROOT/scripts/build.sh"; REPO=$R2; check_built_apks "$@" ) >"$T/cb.out" 2>&1; }
+mk put "$T/other" usr/local/sbin/uc-pxx-led; cp "$T/p.apk" "$P2/common/aarch64/x-1-r0.apk"
+mk put "$T/other" usr/local/lib/tsx/board.sh; cp "$T/p.apk" "$P2/common/armv7/x-evil-1-r0.apk"
+cbr "$P2/common/aarch64" common "$T/mark" 1-r0 x && bad "a subpackage with its own arch (common/armv7) passed unchecked" || ok "a subpackage with its own arch is checked in its folder (an unlisted board.sh in common/armv7 refused)"
+grep -q 'NOT IN THE RULES: /usr/local/lib/tsx/board.sh' "$T/cb.out" && [ ! -e "$P2/common/armv7/x-evil-1-r0.apk" ] && ok "  ... by its content, and removed" || bad "  ... not refused by content or not removed"
+cp "$T/p.apk" "$P2/xx60/armv7/x-b-1-r0.apk"
+cbr "$P2/common/aarch64" common "$T/mark" 1-r0 x && ok "an .apk of the build in xx60/armv7 is checked with the category xx60 (its own board.sh passes)" || bad "an .apk in xx60/armv7 refused"
+grep -q 'category xx60' "$T/cb.out" && ok "  ... with --category xx60" || bad "  ... not with --category xx60"
+rm -f "$P2/xx60/armv7/x-b-1-r0.apk"
+ln -s x-1-r0.apk "$P2/common/aarch64/x-link-1-r0.apk"
+cbr "$P2/common/aarch64" common "$T/mark" 1-r0 x && bad "a link .apk passed" || ok "a link .apk of the build is refused"
+[ ! -L "$P2/common/aarch64/x-link-1-r0.apk" ] && [ -f "$P2/common/aarch64/x-1-r0.apk" ] && ok "  ... the link is removed, its target stays" || bad "  ... link removal"
+cp "$T/p.apk" "$P2/common/armv7/x-evil-1-r0.apk"; chmod 555 "$P2/common/armv7"
+cbr "$P2/common/aarch64" common "$T/mark" 1-r0 x; r=$?; chmod 755 "$P2/common/armv7"
+if [ -e "$P2/common/armv7/x-evil-1-r0.apk" ]; then
+	[ $r != 0 ] && grep -q 'could not remove' "$T/cb.out" && ! grep -q 'build.sh: removed' "$T/cb.out" && ok "a refused .apk that cannot be removed: 'could not remove', the run fails" || bad "no truthful message for a file that cannot be removed"
+else
+	echo "  (the folder could be written as read-only here, for example as root: the could-not-remove case is not run)"
+fi
 subs=$( (TSX_APORTS_BUILD_SH_SOURCE_ONLY=1 . "$ROOT/scripts/build.sh"; REPO=$ROOT; apkbuild_subpackages xx60/tsx-xx60-board) | tr '\n' ' ')
 [ "$subs" = "tsx-xx60-board-kiosk tsx-xx60-board-ha " ] && ok "apkbuild_subpackages reads the subpackages of tsx-xx60-board" || bad "apkbuild_subpackages: '$subs'"
 unset TSX_RULES_PINS
 grep -qF 'bash "$REPO/scripts/check-rules-pins.sh" "$REPO/$PKGDIR/APKBUILD" || exit 1' "$HERE/scripts/build.sh" && ok "build.sh runs check-rules-pins.sh with bash before abuild" || bad "build.sh: no bash call of check-rules-pins.sh"
-grep -qF 'bash "$REPO/scripts/check-rules-content.sh" --category "$cat" "$f"' "$HERE/scripts/build.sh" && ok "build.sh runs check-rules-content.sh with bash and the category" || bad "build.sh: no bash call of check-rules-content.sh"
+grep -qF 'if [ -L "$f" ] || ! bash "$REPO/scripts/check-rules-content.sh" ${c:+--category "$c"} "$f" </dev/null; then' "$HERE/scripts/build.sh" && ok "build.sh runs check-rules-content.sh with bash and the category of the folder, and refuses a link" || bad "build.sh: no bash call of check-rules-content.sh"
 grep -qF 'check_built_apks "$REPO/packages/v3.24/${PKGDIR%%/*}/$PKGARCH" "${PKGDIR%%/*}" "$MARK" "$PKGVER-r$PKGREL" \' "$HERE/scripts/build.sh" && grep -qF '"$PKGNAME" $(apkbuild_subpackages "$PKGDIR") || { rm -f "$MARK"; exit 1; }' "$HERE/scripts/build.sh" \
 	&& ok "build.sh checks every built .apk (package and subpackages) after abuild" || bad "build.sh: no check_built_apks call"
 grep -qE '(^|[^a-z])sh "\$REPO/scripts/check-rules-' "$HERE/scripts/build.sh" && bad "build.sh still runs a check with sh" || ok "build.sh runs no check with sh"

@@ -32,7 +32,7 @@ set -e
 case $rc:$OUT in
 0:SOURCED|0:SOURCED"
 "*) PINS=${OUT#SOURCED} ;;
-*) echo "check-rules-pins: the shell cannot read $REC (status $rc): not built (run this script with bash)" >&2; exit 1;;
+*) echo "check-rules-pins: the shell cannot read $REC to its end (status $rc: a syntax error, an unset variable, a failing command or an exit at the top level; dash cannot read \${var/x/y}: build.sh runs this with bash): not built" >&2; exit 1;;
 esac
 [ -n "$(printf '%s' "$PINS" | tr -d ' \n\t')" ] || exit 0
 [ -f "$LIST" ] || { echo "check-rules-pins: no $LIST" >&2; exit 1; }
