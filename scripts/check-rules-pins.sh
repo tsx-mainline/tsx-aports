@@ -11,12 +11,29 @@
 # rules do not name: a panel on a channel would install it and run it without
 # a person (uc-pxx-post-update). A private test build on the build host may set
 # TSX_ALLOW_UNREVIEWED_PINS=1: then the script only warns. CI never sets it.
+#
+# The script reads _pins by sourcing the recipe in a subshell with set -eu. A
+# recipe that the shell cannot read to its end (a syntax error, a substitution
+# that this shell does not know, a failing command or an unset variable at the
+# top level, an exit) is refused, also with TSX_ALLOW_UNREVIEWED_PINS=1: its
+# _pins is not known, so it is not read as "no _pins". Run the script with
+# bash, as scripts/build.sh does: dash cannot read ${var/x/y}
+# (xx60/tsx-xx60-wlroots0.20), which bash and busybox ash (abuild) can.
 set -eu
 REC=${1:?usage: check-rules-pins.sh APKBUILD}
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIST=${TSX_RULES_PINS:-$HERE/../uc-pxx/RULES-PINS}
 [ -f "$REC" ] || { echo "check-rules-pins: no $REC" >&2; exit 1; }
-PINS=$(startdir=$(dirname "$REC") srcdir=/nonexistent; . "$REC" >/dev/null 2>&1; printf '%s\n' "${_pins:-}")
+case $REC in */*) ;; *) REC=./$REC;; esac
+set +e
+OUT=$(set -eu; startdir=$(dirname "$REC") srcdir=/nonexistent; . "$REC" >/dev/null 2>&1; printf 'SOURCED\n%s\n' "${_pins:-}")
+rc=$?
+set -e
+case $rc:$OUT in
+0:SOURCED|0:SOURCED"
+"*) PINS=${OUT#SOURCED} ;;
+*) echo "check-rules-pins: the shell cannot read $REC (status $rc): not built (run this script with bash)" >&2; exit 1;;
+esac
 [ -n "$(printf '%s' "$PINS" | tr -d ' \n\t')" ] || exit 0
 [ -f "$LIST" ] || { echo "check-rules-pins: no $LIST" >&2; exit 1; }
 bad=0
