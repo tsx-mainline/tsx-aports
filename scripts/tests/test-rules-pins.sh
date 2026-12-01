@@ -49,6 +49,41 @@ if [ -f "$K" ]; then
 	grep -v '^#' "$L" | awk '$2 == "linux-image:boot/uc-pxx-stable.img" { f = 1 } END { exit !f }' \
 		&& ok "uc-pxx-kernel-stable: RULES-PINS has a stable linux-image line (as the rules stand)" || bad "uc-pxx-kernel-stable: no stable linux-image line in RULES-PINS"
 fi
-grep -qF 'check-rules-pins.sh" "$REPO/$PKGDIR/APKBUILD" || exit 1' "$HERE/scripts/build.sh" && ok "build.sh runs it before abuild" || bad "build.sh does not run it"
+grep -qF 'bash "$REPO/scripts/check-rules-pins.sh" "$REPO/$PKGDIR/APKBUILD" || exit 1' "$HERE/scripts/build.sh" && ok "build.sh runs it with bash before abuild (F-7)" || bad "build.sh does not run it with bash"
+# A recipe that the shell cannot read to its end is refused, never read as
+# "no _pins" (NIT-7); bash reads ${var/x/y}, dash does not (F-7). The pins
+# of these recipes are listed, so only the unreadable recipe refuses them.
+LP="a512a311af2ddfa8a08be74cb19c7aebee8d4de773f59e5c98885dc3924836f3 tag:x usr/sbin/uc-pxx-post-update"
+UP="fe581cf2212d8bc01ff54d1b88dc7d03601af075f56e74fb0d3edf2553a08056 tag:x etc/uc-pxx-mark-boot.sh"
+mkr() { local d=$1; shift; mkdir -p "$T/$d"; printf '%s\n' "$@" > "$T/$d/APKBUILD"; }
+mkr bashonly 'pkgname=x' 'pkgver=1.2_3' '_v=${pkgver/_/-}' '_pins="' "$LP" '"'
+bash "$S" "$T/bashonly/APKBUILD" >/dev/null 2>&1 && ok "a recipe with \${var/x/y} and listed pins passes with bash" || bad "a recipe with \${var/x/y} refused with bash"
+mkr bashonly2 'pkgname=x' 'pkgver=1.2_3' '_v=${pkgver/_/-}' '_pins="' "$UP" '"'
+bash "$S" "$T/bashonly2/APKBUILD" 2>&1 | grep -q 'NOT IN THE RULES' && ok "with bash its _pins are read (an unlisted pin refused)" || bad "with bash its _pins were not read"
+if command -v dash >/dev/null 2>&1; then
+	dash "$S" "$T/bashonly/APKBUILD" >/dev/null 2>&1 && bad "dash read a \${var/x/y} recipe as passing" || ok "with dash the \${var/x/y} recipe is refused, not read as no _pins"
+	dash "$S" "$T/bashonly/APKBUILD" 2>&1 | grep -q 'cannot read' && ok "dash: it says the shell cannot read it" || bad "dash: no 'cannot read' message"
+	dash "$S" "$T/listed/APKBUILD" >/dev/null 2>&1 && ok "dash still reads a plain recipe" || bad "dash refused a plain recipe"
+else
+	echo "  (no dash on this host: the dash cases are not run)"
+fi
+mkr syntax 'pkgname=x' 'if then' '_pins="' "$LP" '"'
+bash "$S" "$T/syntax/APKBUILD" >/dev/null 2>&1 && bad "a recipe with a syntax error passed" || ok "a recipe with a syntax error refused"
+TSX_ALLOW_UNREVIEWED_PINS=1 bash "$S" "$T/syntax/APKBUILD" >/dev/null 2>&1 && bad "the override let an unreadable recipe pass" || ok "the override does not let an unreadable recipe pass"
+mkr syntax2 'pkgname=x' '_pins="' "$LP" '"' 'case x in'
+bash "$S" "$T/syntax2/APKBUILD" >/dev/null 2>&1 && bad "a syntax error after _pins passed" || ok "a syntax error after _pins refused"
+mkr fails 'pkgname=x' 'false' '_pins="' "$LP" '"'
+bash "$S" "$T/fails/APKBUILD" >/dev/null 2>&1 && bad "a failing top-level command passed" || ok "a failing top-level command refused (not read as no _pins)"
+mkr exits 'pkgname=x' 'exit 0' '_pins="' "$LP" '"'
+bash "$S" "$T/exits/APKBUILD" >/dev/null 2>&1 && bad "a recipe that exits passed" || ok "a recipe that exits before _pins refused"
+mkr unset 'pkgname=x' '_a=$CARCH' '_pins="' "$LP" '"'
+bash "$S" "$T/unset/APKBUILD" >/dev/null 2>&1 && bad "an unset variable at the top level passed" || ok "an unset variable at the top level refused (set -u, as before)"
+mkr nopins2 'pkgname=x' 'pkgver=1.2_3' '_v=${pkgver/_/-}'
+bash "$S" "$T/nopins2/APKBUILD" >/dev/null 2>&1 && ok "a readable recipe without _pins passes with bash" || bad "a readable recipe without _pins refused"
+(cd "$T/listed" && bash "$S" APKBUILD >/dev/null 2>&1) && ok "a recipe path without a slash is read from the current directory" || bad "a recipe path without a slash refused"
+W=$HERE/xx60/tsx-xx60-wlroots0.20/APKBUILD
+if [ -f "$W" ]; then
+	bash "$S" "$W" >/dev/null 2>&1 && ok "xx60/tsx-xx60-wlroots0.20 passes with bash (F-7)" || bad "xx60/tsx-xx60-wlroots0.20 refused with bash"
+fi
 echo "$N ok, $F failed"
 [ "$F" = 0 ]
