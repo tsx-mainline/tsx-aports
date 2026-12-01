@@ -251,6 +251,39 @@ pkg_arch() {
 	for x in $a; do case $x in armv7|aarch64) echo "$x"; return;; esac; done
 }
 
+# apkbuild_subpackages PKGDIR: the names of the subpackages of the recipe, one
+# on each line (each word of subpackages= up to its first ":").
+apkbuild_subpackages() {
+	(
+		set +eu
+		startdir="$REPO/$1" srcdir=/nonexistent
+		. "$REPO/$1/APKBUILD" >/dev/null 2>&1
+		for s in $subpackages; do echo "${s%%:*}"; done
+	)
+}
+
+# check_built_apks DIR CAT MARK VER-rREL NAME...: the check of the UC-P10
+# safety rules by content (scripts/check-rules-content.sh --category CAT) for
+# each .apk that one build wrote to DIR: NAME-VER-rREL.apk of the package (the
+# first NAME, which must exist) and of each subpackage, and every other .apk
+# in DIR that is newer than the file MARK (made just before abuild), so an
+# .apk with a name that the recipe does not give is checked too. An .apk that
+# fails is removed. It returns 1 when one failed or the package is missing.
+check_built_apks() {
+	local dir=$1 cat=$2 mark=$3 vr=$4 n f files rc=0
+	shift 4
+	[ -f "$dir/$1-$vr.apk" ] || { echo "build.sh: no $dir/$1-$vr.apk after the build" >&2; return 1; }
+	files=$( { for n in "$@"; do if [ -f "$dir/$n-$vr.apk" ]; then echo "$dir/$n-$vr.apk"; fi; done
+		find "$dir" -maxdepth 1 -type f -name '*.apk' -newer "$mark"; } | sort -u)
+	while IFS= read -r f; do
+		[ -n "$f" ] || continue
+		if ! bash "$REPO/scripts/check-rules-content.sh" --category "$cat" "$f"; then
+			rm -f "$f"; echo "build.sh: removed $f" >&2; rc=1
+		fi
+	done <<<"$files"
+	return $rc
+}
+
 # This lets a test load the functions above without the rest of the script.
 # It needs no PKGDIR, no docker, no ssh, and no real BUILD_HOST.
 if [ "${TSX_APORTS_BUILD_SH_SOURCE_ONLY:-0}" = 1 ]; then return 0 2>/dev/null || exit 0; fi
@@ -412,8 +445,9 @@ while read -r PKGDIR PKGARCH; do
 	esac
 	echo "=== building $PKGDIR ($PKGARCH) ==="
 	# Boot control that the UC-P10 safety rules do not name is never built
-	# here (scripts/check-rules-pins.sh, uc-pxx/RULES-PINS).
-	sh "$REPO/scripts/check-rules-pins.sh" "$REPO/$PKGDIR/APKBUILD" || exit 1
+	# here (scripts/check-rules-pins.sh, uc-pxx/RULES-PINS). Both checks run
+	# with bash: dash (sh on the CI runner) cannot read every recipe.
+	bash "$REPO/scripts/check-rules-pins.sh" "$REPO/$PKGDIR/APKBUILD" || exit 1
 	read -r PKGNAME PKGVER PKGREL <<<"$(apkbuild_info "$PKGDIR" | head -n 1)"
 	# A family package (xx60/...) depends on common packages (tsx-base,
 	# tsx-ledbar and more). abuild -r resolves a dependency only from the
@@ -424,6 +458,7 @@ while read -r PKGDIR PKGARCH; do
 	common) ;;
 	*) [ -f "$REPO/packages/v3.24/common/$PKGARCH/APKINDEX.tar.gz" ] && COMMON_REPO=/repo/packages/v3.24/common;;
 	esac
+	MARK=$(mktemp)
 	docker run --rm --platform "$(arch_platform "$PKGARCH")" \
 		-v "$REPO:/repo" \
 		-v "$TSX_APORTS_KEY:/keys/$KEYNAME:ro" \
@@ -458,12 +493,12 @@ while read -r PKGDIR PKGARCH; do
 				sh /repo/scripts/check-apk-pins.sh APKBUILD /repo/packages/v3.24/${PKGDIR%%/*}/$PKGARCH/$PKGNAME-$PKGVER-r$PKGREL.apk
 			fi
 		"
-	# By content, whatever the recipe declares (check-rules-content.sh): a
-	# package with boot control that the rules do not name is removed.
-	APKF=$REPO/packages/v3.24/${PKGDIR%%/*}/$PKGARCH/$PKGNAME-$PKGVER-r$PKGREL.apk
-	if [ -f "$APKF" ] && ! sh "$REPO/scripts/check-rules-content.sh" "$APKF"; then
-		rm -f "$APKF"; echo "build.sh: removed $APKF" >&2; exit 1
-	fi
+	# By content, whatever the recipe declares (check-rules-content.sh), for
+	# the package and each subpackage: an .apk with boot control that the
+	# rules do not name is removed.
+	check_built_apks "$REPO/packages/v3.24/${PKGDIR%%/*}/$PKGARCH" "${PKGDIR%%/*}" "$MARK" "$PKGVER-r$PKGREL" \
+		"$PKGNAME" $(apkbuild_subpackages "$PKGDIR") || { rm -f "$MARK"; exit 1; }
+	rm -f "$MARK"
 done <<EOF
 $JOBS
 EOF
