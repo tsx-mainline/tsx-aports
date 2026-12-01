@@ -9,8 +9,15 @@
 # 0.3.10: the KIOSK_DARK setting adds the dark mode flags of the browser.
 # 0.3.12: the file /run/tsx/kiosk.ready when the page has painted, and the on-screen
 # keyboard follows KIOSK_DARK.
+# 0.3.12.2 (stable backport, tsx-linux-common stable-devtools-0.3.12.2 = v0.3.12.1
+# + the DevTools fix of 0.3.13_pre20261128): kiosk-session starts the browser
+# with DevTools on 127.0.0.1:9222 but without --remote-allow-origins=*, so
+# Chromium refuses a DevTools WebSocket with an Origin header and no web page
+# can open it. Only kiosk-session changes (/etc/kiosk.conf does not). 0.3.12.1
+# is tsx-setup only. The sum is zeros until the tag v0.3.12.2 exists; then
+# abuild checksum.
 pkgname=tsx-kiosk
-pkgver=0.3.12
+pkgver=0.3.12.2
 pkgrel=0
 pkgdesc="TSX kiosk: session script, orientation, on-screen keyboard and quick-settings overlay"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -81,5 +88,5 @@ _cursors() {
 }
 
 sha512sums="
-ee4604a0f44d3e47dc14485e134c366d45040543094731fe2f74e4dff828eed6c24e3c0cb8124608afd3601b4079340ecf3b91937827150376192ee6b42aa684  tsx-linux-common-0.3.12.tar.gz
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000  tsx-linux-common-0.3.12.2.tar.gz
 "
