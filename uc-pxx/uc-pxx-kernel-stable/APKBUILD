@@ -2,19 +2,27 @@
 # Maintainer: unex <7575866+unex@users.noreply.github.com>
 #
 # BINARY packaging of an already-built kernel: no compiler runs in this
-# APKBUILD. source= is ONE release asset of this repository (tsx-aports),
-# uc-pxx-kernel-stable-bundle.tar.zst of the release _kbundle_tag.
-# ../../scripts/stage-kernel-uc-pxx.sh (flavor stable) makes the bundle on the
-# build host from the output of ci/build-kernel.sh --flavor stable of
-# uc-pxx-linux (README.md "uc-pxx kernel package"). The bundle holds the boot
-# image of each model (uc-pxx-<model>-stable.img, from kernel/mkimage.sh of
-# uc-pxx-linux), the two device trees, the modules tree tarball,
-# kernel.release, kernel.commit, the build token and CHECKSUMS.sha256.
+# APKBUILD. The first source= is ONE release asset of this repository
+# (tsx-aports), uc-pxx-kernel-stable-bundle.tar.zst of the release
+# _kbundle_tag. ../../scripts/stage-kernel-uc-pxx.sh (flavor stable) makes the
+# bundle on the build host from the output of ci/build-kernel.sh --flavor
+# stable of uc-pxx-linux (README.md "uc-pxx kernel package"). The bundle holds
+# the boot image of each model (uc-pxx-<model>-stable.img, from
+# kernel/mkimage.sh of uc-pxx-linux), the two device trees, the modules tree
+# tarball, kernel.release, kernel.commit, the build token and CHECKSUMS.sha256.
+# The other two sources are two files of linux-firmware at the tag _lfw_tag:
+# rockchip/dptx.bin (the firmware of the RK3399 DisplayPort controller, which
+# cdn-dp loads from /lib/firmware: the kernel has no firmware built in) and
+# its licence. package() checks both by the sha256 of ci/build-kernel.sh of
+# uc-pxx-linux (its FW_PINS) as well as by sha512sums.
 #
 # This is the stable flavor (Linux 7.3.y, branch uc-pxx-stable). It installs
 # next to uc-pxx-kernel-lts: its own /boot/uc-pxx-stable.img,
 # /lib/modules/<release>/, /usr/share/uc-pxx/kernel-stable.release and
-# /usr/share/uc-pxx/dtbs-stable/. No file is shared with the LTS package.
+# /usr/share/uc-pxx/dtbs-stable/, and from 7.3.5_git20261205
+# /lib/firmware/rockchip/dptx.bin and
+# /usr/share/licenses/uc-pxx-kernel-stable/LICENCE.rockchip. No file is shared
+# with the LTS package.
 #
 # THE BOOT IMAGE HAS NO RESOURCE. The Rockchip resource for U-Boot (the
 # "second" part of the image) derives from vendor files, so no package holds
@@ -32,46 +40,65 @@
 # needs no package change. uc-pxx-linux docs/boot-control.md "Kernel
 # flavors" tells the steps.
 #
-# A local build uses the staged file in dist/: SRCDEST below makes abuild use
-# that file (checked by sha512sums) and not the network. The stage script
-# fills in pkgver, pkgrel, _kernelrelease and sha512sums below: do not edit
-# them by hand. The sum at the end is that of the bundle, the asset of the
+# A local build uses the staged files in dist/: SRCDEST below makes abuild use
+# them (checked by sha512sums) and not the network. The stage script fills
+# in pkgver, pkgrel, _kernelrelease and the bundle's sha512sums line below: do
+# not edit them by hand. That sum is that of the bundle, the asset of the
 # release _kbundle_tag. Attach the staged bundle without a change.
 SRCDEST="$startdir/dist"
 #
 # pkgver: <upstream kernel version>_git<YYYYMMDD> (the staging date), as for
 # uc-pxx-kernel-lts. _kernelrelease records the exact build.
 pkgname=uc-pxx-kernel-stable
-pkgver=7.3.5_git20261121
-pkgrel=1
+pkgver=7.3.5_git20261205
+pkgrel=0
 # 7.3.5_git20261121-r0: the first stable build, kernel commit 1217d359257b
 # (uc-pxx-stable on v7.3.5: the 21 commits of uc-pxx-lts d02e92631f28 that
 # v7.3.5 does not have, and the five candidate fixes of
 # uc-pxx-lts-fixes-rc10c 0ce5be1fcde6), the both-slot initramfs 4d351397.
-# NOT BOOTED ON HARDWARE.
 # 7.3.5_git20261121-r1: the testing publish of the same bundle (the release
-# uc-pxx-kernel-20261121, the sum below) and the same files. Only pkgrel is
-# set by hand, so that r1 sorts above the private r0 of a unit. The stage
-# script did not run again: a new staging makes a new token and a new
-# image. The files of r0 boot from slot A of a UC-P10 since 2026-11-22.
-_kernelrelease=7.3.5-g1217d359257b
+# uc-pxx-kernel-20261121) and the same files. The files of r0 boot from slot
+# A of a UC-P10 since 2026-11-22.
+# 7.3.5_git20261205-r0: kernel commit 43a9c746d90e = 1217d359257b with the
+# USB-C DisplayPort and USB-C current base (35 commits; the panel on VOPL and
+# DisplayPort on VOPB, cdn-dp with the firmware from /lib/firmware, the
+# driver uc-pxx-poe for USB_CURRENT) and the 8 TV commits (the DisplayPort
+# sound card, SPDIF, UHID and uinput built in, mclk-fs, the cdn-dp EDID guard,
+# the cdn-dp audio set-up after a modeset, the Audio InfoFrame, the SPDIF
+# CPU-latency limit). The bundle of the release uc-pxx-kernel-20261205, a new
+# token. With dptx.bin and its licence. One build of this file set is
+# published (this pkgrel, testing); NOT BOOTED FROM A SLOT before its first
+# session.
+_kernelrelease=7.3.5-g43a9c746d90e
 # The tsx-aports release that holds the bundle (uc-pxx-kernel-<YYYYMMDD>).
-_kbundle_tag=uc-pxx-kernel-20261121
+_kbundle_tag=uc-pxx-kernel-20261205
+# linux-firmware: the tag and the sha256 of the two files (= FW_PINS of
+# ci/build-kernel.sh of uc-pxx-linux c2efce1b).
+_lfw_tag=20261019
+_lfw_url="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain"
+_dptx_sha256=203c5f061fb5075e4ca5398f8becc74e7cc450b494af857da5400788a7eae20b
+_lic_sha256=7fb58459645a17bc8bbcf39f3e112fad7404f804027279b6c3a7f13401e5f380
 pkgdesc="uc-pxx mainline kernel, stable line: boot image without the resource, modules, device trees"
 url="https://github.com/tsx-mainline/linux"
 arch="aarch64"
-license="GPL-2.0-only"
+license="GPL-2.0-only AND LicenseRef-LICENCE.rockchip"
 # 0.2.4: the first published uc-pxx-update-boot that reads KERNEL_FLAVOR and
 # knows --hook stable (0.2.3 was a test build only, with an older uc-pxx-arm-slot).
 depends="uc-pxx-boot-tools>=0.2.4-r0"
 options="!check"
 install="$pkgname.post-install $pkgname.post-upgrade"
-source="https://github.com/tsx-mainline/tsx-aports/releases/download/$_kbundle_tag/uc-pxx-kernel-stable-bundle.tar.zst"
+source="https://github.com/tsx-mainline/tsx-aports/releases/download/$_kbundle_tag/uc-pxx-kernel-stable-bundle.tar.zst
+	linux-firmware-$_lfw_tag-rockchip-dptx.bin::$_lfw_url/rockchip/dptx.bin?h=$_lfw_tag
+	linux-firmware-$_lfw_tag-LICENCE.rockchip::$_lfw_url/LICENSES/LICENCE.rockchip?h=$_lfw_tag
+	"
 
 package() {
 	cd "$srcdir"
 	sha256sum -c CHECKSUMS.sha256 || { error "the bundle does not match its CHECKSUMS.sha256"; return 1; }
 	[ "$(cat kernel.release)" = "$_kernelrelease" ] || { error "the bundle has kernel $(cat kernel.release), the recipe says $_kernelrelease"; return 1; }
+	printf '%s  %s\n%s  %s\n' "$_dptx_sha256" "linux-firmware-$_lfw_tag-rockchip-dptx.bin" \
+		"$_lic_sha256" "linux-firmware-$_lfw_tag-LICENCE.rockchip" | sha256sum -c ||
+		{ error "dptx.bin or its licence is not the pinned file"; return 1; }
 	# The UC-P10 image. The bundle also holds the UC-P8 image, which is not
 	# packaged yet (the UC-P8 has no unit for a test).
 	install -Dm644 uc-pxx-ucp10-stable.img "$pkgdir"/boot/uc-pxx-stable.img
@@ -79,6 +106,10 @@ package() {
 	echo "$_kernelrelease" > "$pkgdir"/usr/share/uc-pxx/kernel-stable.release
 	install -m644 rk3399-crestron-ucp10.dtb rk3399-crestron-ucp8.dtb "$pkgdir"/usr/share/uc-pxx/dtbs-stable/
 	tar -xzf modules-$_kernelrelease.tar.gz -C "$pkgdir"
+	# cdn-dp asks for rockchip/dptx.bin at bind on every boot. A plain file:
+	# the loader tries the plain name first.
+	install -Dm644 "linux-firmware-$_lfw_tag-rockchip-dptx.bin" "$pkgdir"/lib/firmware/rockchip/dptx.bin
+	install -Dm644 "linux-firmware-$_lfw_tag-LICENCE.rockchip" "$pkgdir"/usr/share/licenses/$pkgname/LICENCE.rockchip
 	# The bundle keeps the owner and the modes of the machine that packed it.
 	chown -R 0:0 "$pkgdir"/lib
 	chmod -R go-w "$pkgdir"/lib
@@ -88,5 +119,7 @@ package() {
 }
 
 sha512sums="
-6535e15668aefa627007cd8c1fa6763f66224b4ae494ec4b8e5ac951e63b4988a5af0969b3ade5e8d4cf086cd33133c9f6a0a6d6a64ff9a9f0d58e3fad1a802d  uc-pxx-kernel-stable-bundle.tar.zst
+4a3c9c48cda9991bf3d13e1070675bb0292e4f5318fad969820a3ea8b21f7371c83215e37dbe796e41dd5b8955cbc15bf93157e3498d201b4ffe153bf2f1d9a1  uc-pxx-kernel-stable-bundle.tar.zst
+73d3febd81f052092f72ea5039172a320275f4940f6e28638734732a52fe063ae59bd2c6ca07bfa89e9f9c36490a6ecdd435c422bff7f821dfe466b5a59c1ad3  linux-firmware-20261019-rockchip-dptx.bin
+aa6f9161633a6f0751dceff097af57bafdb4bfdaed9c1bca5b90c4b63c8f815476f5bf1bba99d47dbf959acad53462e19d213b0d3e25ca0d09017810198e3838  linux-firmware-20261019-LICENCE.rockchip
 "
