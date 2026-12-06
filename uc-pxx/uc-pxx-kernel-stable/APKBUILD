@@ -50,7 +50,7 @@ SRCDEST="$startdir/dist"
 # pkgver: <upstream kernel version>_git<YYYYMMDD> (the staging date), as for
 # uc-pxx-kernel-lts. _kernelrelease records the exact build.
 pkgname=uc-pxx-kernel-stable
-pkgver=7.3.5_git20261205
+pkgver=7.3.5_git20261206
 pkgrel=0
 # 7.3.5_git20261121-r0: the first stable build, kernel commit 1217d359257b
 # (uc-pxx-stable on v7.3.5: the 21 commits of uc-pxx-lts d02e92631f28 that
@@ -69,9 +69,19 @@ pkgrel=0
 # token. With dptx.bin and its licence. One build of this file set is
 # published (this pkgrel, testing); NOT BOOTED FROM A SLOT before its first
 # session.
-_kernelrelease=7.3.5-g43a9c746d90e
+# 7.3.5_git20261206-r0: kernel commit 252a4a012562 = 43a9c746d90e with three
+# commits: cdn-dp sends the stream's Audio InfoFrame and offers 16 and 24 bit
+# on I2S; the UC-P10 DisplayPort sound card takes I2S2 (8 channels; SPDIF
+# off); cdn-dp sends 6-channel I2S audio as 8 channels with the fourth port
+# off. The same config as 43a9c746. The bundle of the release
+# uc-pxx-kernel-20261206, a new token. With dptx.bin and its licence, as
+# before. One build of this file set is published (this pkgrel, testing);
+# NOT BOOTED FROM A SLOT before its first session. The first two commits
+# ran from RAM only; the third (6 channels sent as 8) has run on no unit:
+# its first run is the 5.1 check of that session.
+_kernelrelease=7.3.5-g252a4a012562
 # The tsx-aports release that holds the bundle (uc-pxx-kernel-<YYYYMMDD>).
-_kbundle_tag=uc-pxx-kernel-20261205
+_kbundle_tag=uc-pxx-kernel-20261206
 # linux-firmware: the tag and the sha256 of the two files (= FW_PINS of
 # ci/build-kernel.sh of uc-pxx-linux c2efce1b).
 _lfw_tag=20261019
@@ -119,7 +129,7 @@ package() {
 }
 
 sha512sums="
-4a3c9c48cda9991bf3d13e1070675bb0292e4f5318fad969820a3ea8b21f7371c83215e37dbe796e41dd5b8955cbc15bf93157e3498d201b4ffe153bf2f1d9a1  uc-pxx-kernel-stable-bundle.tar.zst
+f7d0bb582609949aacf9f535b56d9ca50d68fc6d2495d7a88946eeeaf1d660d35765a2fe5e73dd3c60cdd3c1c01a46e832b1749bf73620cbe29f3b85e7168ae3  uc-pxx-kernel-stable-bundle.tar.zst
 73d3febd81f052092f72ea5039172a320275f4940f6e28638734732a52fe063ae59bd2c6ca07bfa89e9f9c36490a6ecdd435c422bff7f821dfe466b5a59c1ad3  linux-firmware-20261019-rockchip-dptx.bin
 aa6f9161633a6f0751dceff097af57bafdb4bfdaed9c1bca5b90c4b63c8f815476f5bf1bba99d47dbf959acad53462e19d213b0d3e25ca0d09017810198e3838  linux-firmware-20261019-LICENCE.rockchip
 "
