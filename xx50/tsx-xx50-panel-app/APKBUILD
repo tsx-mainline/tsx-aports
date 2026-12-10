@@ -1,56 +1,91 @@
 # Contributor: unex <7575866+unex@users.noreply.github.com>
 # Maintainer: unex <7575866+unex@users.noreply.github.com>
-# The panel app program of the xx50 panels (ESPHome, LVGL, the tsx_drm display
-# and the tsx_evdev input). One program for every xx50 panel: the service
-# tsx-panel-app of tsx-panel-app gives it the name, the MAC and the API key of
-# the panel at start.
+# The panel app programs of the xx50 panels: Tessera (the touch-screen firmware
+# of github.com/MaxGramser/homeassistant_espscreen) as an ESPHome host program
+# with LVGL, the tsx_drm display and the tsx_evdev input. The glass is fixed at
+# build time, so there is one program for each board: tsx-panel-app-tss752 and
+# tsx-panel-app-tsw1050 in /usr/local/bin. /etc/tsx/panel-app-board.conf of
+# tsx-xx50-board names the program of the board. The service tsx-panel-app of
+# tsx-panel-app gives the program the name, the MAC and the API key of the
+# panel at start. The classic panel app (tsx_cards, esphome-lvgl/) is gone.
 #
-# Source: the release asset tsx-xx50-panel-app-src-$pkgver.tar.gz of the tag
-# v$pkgver of tsx-xx50-linux. release.yml makes it with
-# esphome-lvgl/build.sh and esphome-lvgl/mksource.sh: ESPHome writes the C++
-# project of esphome-lvgl/panel-app.yaml and of panel-app/esphome of
-# tsx-linux-common (the tag in COMMON_REF). BUILDINFO in the archive names the
-# versions and the commits. ESPHome itself does not run here: it needs Python
-# modules with Rust and C parts that Alpine armv7 does not have as wheels.
+# Sources: the two release assets tsx-xx50-panel-app-<board>-src-$pkgver.tar.gz
+# of the tag v$pkgver of tsx-xx50-linux. release.yml makes them with
+# tessera/build.sh and tessera/mksource.sh (one run for each board): ESPHome
+# writes the C++ project of Tessera and of panel-app/esphome of
+# tsx-linux-common (the tag in COMMON_REF). BUILDINFO in an archive names the
+# versions and the commits, LICENSE and NOTICE are the AGPL text and the
+# notice of Tessera, and source/ holds the corresponding source. A commit
+# archive of tsx-xx50-linux has no generated project, so a test build uses a
+# pre-release tag v<next>_pre<YYYYMMDD> (plan: docs/build.md "Test builds" of
+# that repo). ESPHome itself does not run here: it needs Python modules with
+# Rust and C parts that Alpine armv7 does not have as wheels.
 #
-# build() compiles the project with compile.sh of the archive: PlatformIO
-# (pip, in a venv in $srcdir) and the g++ and libdrm of Alpine. PlatformIO
-# downloads the libraries that platformio.ini names with exact versions
-# (ArduinoJson, LVGL, noise-c, libsodium) and the native platform, and checks
-# them. So the build needs the network (options net).
-# After a new release, run `abuild checksum`.
+# build() compiles each project with compile.sh of its archive: PlatformIO
+# (pip, in a venv in $srcdir) and the g++, libdrm and libjpeg-turbo of Alpine.
+# PlatformIO downloads the libraries that platformio.ini names with exact
+# versions (ArduinoJson, LVGL, noise-c, libsodium) and the native platform, and
+# checks them. So the build needs the network (options net).
+#
+# RELEASE ORDER: tsx-xx50-board (the udev rule that links /dev/input/tsx-touch,
+# board.sh, tsx-hw, the model check of tsx-kernel-slots) first, then this
+# package and tsx-xx50-kernel-lts. The depends line enforces it for the board.
 # 0.3.7: the program reads the release notes of tsx-autoupdate 0.3.7 (a newline
 # is the two characters \n in update.state).
 # 0.3.8: no touch poll, and the entities send a change only.
 # 0.3.10: the sensor "Last boot".
+# 0.3.11: Tessera, a program for each board (tss752, tsw1050).
 pkgname=tsx-xx50-panel-app
-pkgver=0.3.10
+pkgver=0.3.11
 pkgrel=0
 _pio=6.1.19
-pkgdesc="TSX panel app program for the xx50 panels (ESPHome, LVGL, DRM/KMS)"
+_boards="tss752 tsw1050"
+pkgdesc="TSX panel app programs for the xx50 panels (Tessera, ESPHome, LVGL, DRM/KMS)"
 url="https://github.com/tsx-mainline/tsx-xx50-linux"
 arch="armv7"
-# The program links the C++ code of ESPHome (GPL-3.0-or-later).
-license="GPL-3.0-or-later"
-# tsx_drm draws with libdrm (no SDL, no EGL).
-depends="tsx-panel-app>=0.3.6 tsx-xx50-board>=$pkgver libdrm libstdc++"
-makedepends="build-base libdrm-dev python3 py3-pip git"
+# Tessera is AGPL-3.0-or-later, and the combined program is offered under it
+# (LICENSE of tsx-xx50-linux, docs/tessera.md "Licence"). The package installs
+# LICENSE and NOTICE of each archive.
+license="AGPL-3.0-or-later"
+# tsx_drm draws with libdrm (no SDL, no EGL). The live camera view decodes
+# JPEG pictures with libjpeg-turbo. tsx-xx50-board 0.3.11 has the udev rule
+# for /dev/input/tsx-touch and the program names of panel-app-board.conf.
+depends="tsx-panel-app>=0.3.6 tsx-xx50-board>=$pkgver libdrm libjpeg-turbo libstdc++"
+makedepends="build-base libdrm-dev libjpeg-turbo-dev python3 py3-pip"
 options="net !check !fhs"
-source="https://github.com/tsx-mainline/tsx-xx50-linux/releases/download/v$pkgver/tsx-xx50-panel-app-src-$pkgver.tar.gz"
-builddir="$srcdir/tsx-xx50-panel-app-$pkgver"
+_rel="https://github.com/tsx-mainline/tsx-xx50-linux/releases/download/v$pkgver"
+source="$_rel/tsx-xx50-panel-app-tss752-src-$pkgver.tar.gz
+	$_rel/tsx-xx50-panel-app-tsw1050-src-$pkgver.tar.gz"
+builddir="$srcdir"
 
 build() {
+	local b
 	python3 -m venv "$srcdir"/pio
 	"$srcdir"/pio/bin/pip install -q --no-cache-dir platformio==$_pio
-	PATH="$srcdir/pio/bin:$PATH" PLATFORMIO_CORE_DIR="$srcdir"/pio-core HOME="$srcdir" \
-		JOBS="${JOBS:-$(nproc)}" sh "$builddir"/compile.sh "$builddir" "$builddir"/tsx-panel-app
+	for b in $_boards; do
+		PATH="$srcdir/pio/bin:$PATH" PLATFORMIO_CORE_DIR="$srcdir"/pio-core-$b HOME="$srcdir" \
+			JOBS="${JOBS:-$(nproc)}" sh "$srcdir"/tsx-xx50-panel-app-$b-$pkgver/compile.sh \
+			"$srcdir"/tsx-xx50-panel-app-$b-$pkgver "$srcdir"/tsx-panel-app-$b
+	done
 }
 
 package() {
-	install -Dm755 "$builddir"/tsx-panel-app "$pkgdir"/usr/local/bin/tsx-panel-app
-	install -Dm644 "$builddir"/BUILDINFO "$pkgdir"/usr/local/share/tsx/panel-app/BUILDINFO.xx50
+	local b d lic="$pkgdir"/usr/share/licenses/$pkgname
+	for b in $_boards; do
+		d="$srcdir"/tsx-xx50-panel-app-$b-$pkgver
+		install -Dm755 "$srcdir"/tsx-panel-app-$b "$pkgdir"/usr/local/bin/tsx-panel-app-$b
+		install -Dm644 "$d"/BUILDINFO "$pkgdir"/usr/local/share/tsx/panel-app/BUILDINFO.xx50-$b
+	done
+	# The two archives hold the same LICENSE and NOTICE.
+	install -Dm644 "$srcdir"/tsx-xx50-panel-app-tss752-$pkgver/LICENSE "$lic"/LICENSE
+	install -Dm644 "$srcdir"/tsx-xx50-panel-app-tss752-$pkgver/NOTICE "$lic"/NOTICE
+	# The AGPL corresponding source is on another server than the package.
+	printf '%s\n' "The corresponding source of the programs in /usr/local/bin ($pkgname $pkgver):" \
+		"$_rel/tsx-xx50-panel-app-tss752-src-$pkgver.tar.gz" \
+		"$_rel/tsx-xx50-panel-app-tsw1050-src-$pkgver.tar.gz" > "$lic"/SOURCE
 }
 
 sha512sums="
-038dcb96edd5daea5398fa51327d1fe7a4102282bc2436f9de42567eaec5d2ae7cb6e3c44d34c30c6d9751efbddc868f3d647e859156413a7a899165c3145edb  tsx-xx50-panel-app-src-0.3.10.tar.gz
+8ef63380875a08a74089899883e76c5fc84ee6da6b014485188ebe5ac7582442f25a3161c6cc7f31445f37e254d460b8f79fec56a127895493db710392bb2a3b  tsx-xx50-panel-app-tss752-src-0.3.11.tar.gz
+e9b94609c800a1b9ff3edc2a94ffe6cf33bffa6d1860694e7d7e0f4bfb7ac0910b2287e8104bb619268fc8abdc4bfff077b4ddee5c5d993bf8ed63ac142b98c7  tsx-xx50-panel-app-tsw1050-src-0.3.11.tar.gz
 "

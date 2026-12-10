@@ -1,10 +1,15 @@
 #!/bin/sh
-# The touch controller service, the good-boot service of the stock U-Boot,
-# the automatic update, the audio setup and the root helper of the panel app
-# (tsx-panelctl) run in the default runlevel. An image adds them in
-# rootfs/mkrootfs.sh. An apk upgrade of an older panel adds them here. They
-# start at the next boot.
-for s in tsx-touch tsx-boot-ok tsx-autoupdate tsx-audio tsx-panelctl; do
+# Add the services of the profile of this image to the default runlevel.
+# /etc/tsx/profile has the profile name (console or tessera). A panel with no
+# such file is an older image and has the tessera profile. The console
+# profile has no tsx-panelctl. tsx-console runs in the boot runlevel of the
+# console profile only. An image adds the services in rootfs/mkrootfs.sh. An
+# apk upgrade of an older panel adds them here. They start at the next boot.
+profile=$(cat /etc/tsx/profile 2>/dev/null || echo tessera)
+svcs="tsx-touch tsx-boot-ok tsx-autoupdate tsx-audio"
+[ "$profile" != tessera ] || svcs="$svcs tsx-panelctl"
+for s in $svcs; do
 	rc-update add $s default >/dev/null 2>&1 || true
 done
+[ "$profile" != console ] || rc-update add tsx-console boot >/dev/null 2>&1 || true
 exit 0

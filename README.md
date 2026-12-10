@@ -86,7 +86,9 @@ This order is safe for every other package name. Only `tsx-xx60-chromium` and `t
   2. Remove `tsx-xx60-wlroots0.20` from `rootfs/packages-tsx.txt` in tsx-xx60-linux.
   3. After all panels have upgraded, remove the package from the panels (`apk del tsx-xx60-wlroots0.20`) and remove its directory here.
 - `xx50/tsx-xx50-board` is the board layer of the xx50 panels (the files of `rootfs/overlay` of tsx-xx50-linux that the board owns), with `tsx-kernel-slots`, `tsx-boot-ok` and `tsx-boot-rescue`. It depends on `tsx-autoupdate`, and its install scripts add the automatic update to the default runlevel. It has `arch=noarch`.
-- `xx50/tsx-xx50-panel-app` is the panel app program of the xx50 panels. `abuild` compiles it from the panel app source archive of a tsx-xx50-linux release: the C++ project that ESPHome writes. The build installs PlatformIO with pip in `$srcdir`, and PlatformIO downloads the libraries that the project names with exact versions. So the recipe has `options="net"`.
+- `xx50/tsx-xx50-panel-app` holds the panel app programs of the xx50 panels: Tessera, one program for each board (`/usr/local/bin/tsx-panel-app-tss752` and `-tsw1050`). `abuild` compiles both from the two source archives of a tsx-xx50-linux release (`tessera/mksource.sh`): the C++ project that ESPHome writes. The build installs PlatformIO with pip in `$srcdir`, and PlatformIO downloads the libraries that the project names with exact versions. So the recipe has `options="net"`. The license is AGPL-3.0-or-later. The package needs `libjpeg-turbo` (the live camera view).
+- `xx50/tsx-xx50-console` and `xx50/tsx-xx50-tessera` are meta packages with no files. They pull the packages of the image profiles `console` and `tessera` of tsx-xx50-linux (`rootfs/profiles/*.list`). `tsx-xx50-tessera` needs `tsx-xx50-console`.
+- The install scripts of `tsx-xx50-board` read `/etc/tsx/profile` (`console` or `tessera`; no file means `tessera`). They add `tsx-panelctl` on `tessera` only, and `tsx-console` to the boot runlevel on `console` only.
 - `xx50/tsx-xx50-kernel-lts` is a BINARY package of the xx50 kernel (see "Kernel packages" below). Its install hook writes the kernel into the normal raw slots of the boot card, and the rescue system into the rescue slot, with `tsx-kernel-slots`.
 - `xx70/tsx-xx70-boot-tools` contains `tsx-update-boot` and `tsx-bootrec` (copies of `rootfs/overlay/usr/local/sbin` in tsx-xx70-linux), `tsx-kernel-flavor` (shows or switches the booted flavor, and is also the install hook of the kernel packages) and the `tsx_is_installed_panel()` detection helper. `tsx-update-boot` writes only the `boot_b` partition. Before it writes, it checks the image for a `crestron,tswxx70` DTB. The host test is `scripts/tests/test-xx70-flavor.sh`.
 - `xx70/tsx-xx70-kernel-stable` and `xx70/tsx-xx70-kernel-lts` are BINARY packages of an already-built kernel (see "xx70 kernel packages" below). They install side by side.
@@ -107,7 +109,18 @@ Every recipe builds from public sources. CI and a local build download the same 
 - `xx60/tsx-xx60-board` uses the GitHub archive of the signed tag `board-v$pkgver` of tsx-xx60-linux. The top directory of this archive is `tsx-xx60-linux-board-v$pkgver`.
 - `common/tsx-ledbar-fw` uses the GitHub archive of the signed tag `v$pkgver` of tsx-ledbar-fw (panel tools, hooks, tests) and the release asset `tsx-ledbar-$pkgver.upg` of the same tag (the image). It does not compile the firmware, because the Alpine cross compiler makes a different image than the tested one.
 - `xx50/tsx-xx50-board` uses the GitHub archive of the signed tag `board-v$pkgver` of tsx-xx50-linux. The top directory of this archive is `tsx-xx50-linux-board-v$pkgver`.
-- `xx50/tsx-xx50-panel-app` uses the release asset `tsx-xx50-panel-app-src-$pkgver.tar.gz` of the tag `v$pkgver` of tsx-xx50-linux.
+- `xx50/tsx-xx50-panel-app` uses the two release assets `tsx-xx50-panel-app-tss752-src-$pkgver.tar.gz` and `tsx-xx50-panel-app-tsw1050-src-$pkgver.tar.gz` of the tag `v$pkgver` of tsx-xx50-linux. The route for a test build is the pre-release tag `v<next>_pre<YYYYMMDD>`.
+
+### Release order of the xx50 packages
+
+Publish in this order. A panel that gets a later package first can lose its touch screen or boot the wrong kernel.
+
+1. `tsx-xx50-board`. It has the udev rule `60-tsx-xx50-touch.rules` (the link `/dev/input/tsx-touch`), `board.sh`, `tsx-hw` and the model check of `tsx-kernel-slots`.
+2. `tsx-xx50-panel-app` (Tessera). It needs `tsx-xx50-board` of the same version. Without the udev rule, a TSS-752 loses its touch screen.
+3. `tsx-xx50-kernel-lts` (model-aware, one uImage for each board). It needs `tsx-xx50-board` 0.3.11 or later. Without the model check, a TSW-1050 could get the wrong kernel.
+4. The meta packages `tsx-xx50-console` and `tsx-xx50-tessera`.
+
+The board release `v$pkgver` of tsx-xx50-linux must hold the tag `board-v$pkgver`, the two source archives and the kernel bundle before the recipes get their real sums.
 - The kernel packages use a release asset (see "Kernel packages"). The xx70 kernel packages use an asset of a tsx-aports release (see "xx70 kernel packages").
 
 On the branch `testing`, a recipe can use the archive of one commit instead of a tag (see "Testing channel", "Commit sources").

@@ -1,0 +1,20 @@
+# Contributor: unex <7575866+unex@users.noreply.github.com>
+# Maintainer: unex <7575866+unex@users.noreply.github.com>
+# Meta package: it holds no files. It pulls the packages of the tessera image
+# profile of tsx-xx50-linux (rootfs/profiles/tessera.list): the console
+# profile, the setup page and the panel app (Tessera, one program for each
+# board). The image build installs the kernel package tsx-xx50-kernel-lts
+# itself.
+pkgname=tsx-xx50-tessera
+pkgver=0.3.11
+pkgrel=0
+pkgdesc="TSX xx50 tessera profile: console plus the setup page and the Tessera panel app"
+url="https://github.com/tsx-mainline/tsx-aports"
+arch="armv7"
+license="GPL-2.0-or-later"
+depends="tsx-xx50-console>=0.3.11 tsx-setup>=0.3.11 tsx-panel-app tsx-xx50-panel-app>=0.3.11"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+}
