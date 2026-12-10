@@ -498,6 +498,16 @@ while read -r PKGDIR PKGARCH; do
 			# --extra-repo: after the keys, so the index of the repository verifies.
 			for r in $EXTRA_REPOS; do echo \"\$r\" >> /etc/apk/repositories; done
 			[ -z '$EXTRA_REPOS' ] || apk update >/dev/null
+			# abuild installs the dependencies of a recipe and purges them
+			# before it updates the index. A package that owns a file in
+			# /etc/apk/keys (tsx-keys owns the project key) removes that
+			# key at the purge. Then apk cannot verify the index that an
+			# earlier container signed (UNTRUSTED signature). abuild runs
+			# apk through \$APK: give it a copy of the keys that no
+			# package owns.
+			mkdir -p /tsx-trusted-keys
+			cp /etc/apk/keys/* /tsx-trusted-keys/
+			export APK='apk --keys-dir /tsx-trusted-keys'
 			mkdir -p /root/.abuild
 			echo 'PACKAGER_PRIVKEY=/keys/$KEYNAME' > /root/.abuild/abuild.conf
 			echo 'PACKAGER=\"unex <7575866+unex@users.noreply.github.com>\"' >> /root/.abuild/abuild.conf
