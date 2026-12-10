@@ -2,8 +2,10 @@
 # Add the services of the profile of this image to the default runlevel.
 # /etc/tsx/profile has the profile name (console or tessera). A panel with no
 # such file is an older image and has the tessera profile. The console
-# profile has no tsx-panelctl. tsx-console runs in the boot runlevel of the
-# console profile only. An image adds the services in rootfs/mkrootfs.sh. An
+# profile has no tsx-panelctl. tsx-console runs in the boot runlevel of both
+# profiles (the ssh key file and the console font; it sets the idle state of
+# the update only on the console profile). An image adds the services in
+# rootfs/mkrootfs.sh. An
 # apk upgrade of an older panel adds them here. They start at the next boot.
 profile=$(cat /etc/tsx/profile 2>/dev/null || echo tessera)
 svcs="tsx-touch tsx-boot-ok tsx-autoupdate tsx-audio"
@@ -11,5 +13,5 @@ svcs="tsx-touch tsx-boot-ok tsx-autoupdate tsx-audio"
 for s in $svcs; do
 	rc-update add $s default >/dev/null 2>&1 || true
 done
-[ "$profile" != console ] || rc-update add tsx-console boot >/dev/null 2>&1 || true
+rc-update add tsx-console boot >/dev/null 2>&1 || true
 exit 0
