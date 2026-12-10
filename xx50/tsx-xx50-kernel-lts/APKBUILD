@@ -5,17 +5,23 @@
 # APKBUILD. source= fetches ONE release asset: the file
 # tsx-xx50-kernel-lts-bundle.tar.zst of the tsx-xx50-linux release
 # _kbundle_tag. The job "kernel" of .github/workflows/release.yml of that
-# repo builds it from kernel/KERNEL_REV. The bundle holds the uImage (zImage
-# with the board DTB appended), the uInitrd (the ramdisk with the boot
-# splash and the start of the rescue system), the rescue system
-# tsx-xx50-rescue.img (from v0.3.3 on), the DTB, the modules tarball,
+# repo builds it from kernel/KERNEL_REV. The bundle holds one uImage for each
+# board, uImage-tss752 and uImage-tsw1050 (one kernel build, the zImage with
+# the DTB of the board appended), the uInitrd (the ramdisk with the boot
+# splash and the start of the rescue system, the same for both boards), the
+# rescue system tsx-xx50-rescue.img, the two DTBs, the modules tarball,
 # kernel.release, kernel.commit and CHECKSUMS.sha256.
 #
 # The xx50 boots from raw slots of its SD card, not from a file. The
 # post-install and post-upgrade scripts run "tsx-kernel-slots write"
-# (tsx-xx50-board 0.3.1 or later) to write /boot/uImage-lts and
-# /boot/uInitrd-lts into the normal slots, but only on a TSS-752 that runs
-# from its card. The new kernel starts at the next boot. The golden slots
+# to write the uImage of the board and /boot/uInitrd-lts into the normal
+# slots, but only on a TSS-752 or a TSW-1050 that runs from its card. The
+# hooks choose /boot/uImage-lts-tss752 or /boot/uImage-lts-tsw1050 by the
+# first compatible string of the board (/proc/device-tree/compatible). Both
+# files are in the package, so one package serves both boards. As a second
+# guard, tsx-kernel-slots (tsx-xx50-board 0.3.11 or later) refuses a uImage
+# whose appended DTB is not the DTB of the running board. The new kernel
+# starts at the next boot. The golden slots
 # keep the last kernel that is known to boot: U-Boot boots them after two
 # failed boots of the normal slots. After good boots of the new kernel,
 # "tsx-kernel-slots promote" copies it to the golden slots. The hooks never
@@ -30,18 +36,19 @@
 # tsx-xx50-linux release: set pkgver, _kbundle_tag and _kernelrelease, then
 # run `abuild checksum`.
 pkgname=tsx-xx50-kernel-lts
-pkgver=6.18.54_git20261012
+pkgver=6.18.54_git20261209
 pkgrel=0
 _kernelrelease=6.18.54-tsx-xx50
-# The tsx-xx50-linux release tag whose kernel bundle this package pins.
-_kbundle_tag=v0.3.8
+# The tsx-xx50-linux release tag whose kernel bundle this package pins. This
+# release must hold the bundle with uImage-tss752 and uImage-tsw1050.
+_kbundle_tag=v0.3.11
 pkgdesc="xx50 mainline kernel, longterm (LTS) line"
 url="https://github.com/tsx-mainline/tsx-xx50-linux"
 arch="armv7"
 license="GPL-2.0-only"
-# tsx-kernel-slots of tsx-xx50-board 0.3.3 writes only the normal slots and
-# the rescue slot.
-depends="tsx-xx50-board>=0.3.3"
+# tsx-kernel-slots of tsx-xx50-board 0.3.11 writes only the normal slots and
+# the rescue slot, and refuses a kernel of another board.
+depends="tsx-xx50-board>=0.3.11"
 options="!check"
 install="$pkgname.post-install $pkgname.post-upgrade"
 source="https://github.com/tsx-mainline/tsx-xx50-linux/releases/download/$_kbundle_tag/tsx-xx50-kernel-lts-bundle.tar.zst"
@@ -50,10 +57,12 @@ package() {
 	cd "$srcdir"
 	sha256sum -c CHECKSUMS.sha256
 	[ "$(cat kernel.release)" = "$_kernelrelease" ] || { echo "kernel.release is $(cat kernel.release), not $_kernelrelease" >&2; return 1; }
-	install -Dm644 uImage "$pkgdir"/boot/uImage-lts
+	install -Dm644 uImage-tss752 "$pkgdir"/boot/uImage-lts-tss752
+	install -Dm644 uImage-tsw1050 "$pkgdir"/boot/uImage-lts-tsw1050
 	install -Dm644 uInitrd "$pkgdir"/boot/uInitrd-lts
 	install -Dm644 tsx-xx50-rescue.img "$pkgdir"/boot/tsx-xx50-rescue-lts.img
 	install -Dm644 imx53-crestron-tss752.dtb "$pkgdir"/boot/imx53-crestron-tss752-lts.dtb
+	install -Dm644 imx53-crestron-tsw1050.dtb "$pkgdir"/boot/imx53-crestron-tsw1050-lts.dtb
 	mkdir -p "$pkgdir"/usr/share/tsx "$pkgdir"/lib/modules
 	echo "$_kernelrelease" > "$pkgdir"/usr/share/tsx/kernel-lts.release
 	cp kernel.commit "$pkgdir"/usr/share/tsx/kernel-lts.commit
@@ -68,5 +77,5 @@ package() {
 }
 
 sha512sums="
-20ec293aebf32918cdc32e079cad75c6ea4e6cc20945e0baeeae7f73d4ea1c3edde53a8b062d0c0ccd891b43fcee36aabad8b841e1b15d192d69f6cc16caef2b  tsx-xx50-kernel-lts-bundle.tar.zst
+72e147b54814cb73c7f8e2d2625fea4f8559551b5b956db9945e36dd377ad1b339e909d9ddf1e3f31d3583215215e5d50136900de9f9559737093ca4cf6f4ecf  tsx-xx50-kernel-lts-bundle.tar.zst
 "

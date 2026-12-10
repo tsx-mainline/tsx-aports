@@ -1,16 +1,26 @@
 #!/bin/sh
 # Write the kernel into the normal slots of the boot card and the rescue
-# system into the rescue slot, but only on a TSS-752 that runs from its card
-# (not in an image build or a chroot). The golden slots keep the last good
-# kernel ("tsx-kernel-slots promote" copies the new kernel there after good
-# boots).
-tr '\0' '\n' < /proc/device-tree/compatible 2>/dev/null | grep -qx 'crestron,tss752' || exit 0
+# system into the rescue slot, but only on a TSS-752 or a TSW-1050 that runs
+# from its card (not in an image build or a chroot). The uImage is the one of
+# the board: the first compatible string of the board names it. The golden
+# slots keep the last good kernel ("tsx-kernel-slots promote" copies the new
+# kernel there after good boots). tsx-kernel-slots refuses a uImage of
+# another board.
+board=$(tr '\0' '\n' < /proc/device-tree/compatible 2>/dev/null | head -n 1)
+case $board in
+crestron,tss752) model=tss752;;
+crestron,tsw1050) model=tsw1050;;
+*) exit 0;;
+esac
 [ -b /dev/mmcblk0 ] || exit 0
-if /usr/local/sbin/tsx-kernel-slots write /boot/uImage-lts /boot/uInitrd-lts; then
+# A card of the boot ROM (no U-Boot) has no kernel slots.
+[ ! -e /etc/tsx/no-uboot-env ] || exit 0
+img=/boot/uImage-lts-$model
+if /usr/local/sbin/tsx-kernel-slots write $img /boot/uInitrd-lts; then
 	echo "tsx-xx50-kernel-lts: reboot to start the new kernel"
 else
 	echo "tsx-xx50-kernel-lts: ERROR: the kernel slots are not written. Run" >&2
-	echo "  tsx-kernel-slots write /boot/uImage-lts /boot/uInitrd-lts" >&2
+	echo "  tsx-kernel-slots write $img /boot/uInitrd-lts" >&2
 	echo "before a reboot." >&2
 fi
 if ! /usr/local/sbin/tsx-kernel-slots rescue /boot/tsx-xx50-rescue-lts.img; then
