@@ -25,8 +25,10 @@
 # hosted arm64 runner ubuntu-24.04-arm. This runner runs the armv7 and aarch64
 # containers of scripts/build.sh and scripts/index.sh natively
 # (docker --platform linux/arm/v7 and linux/arm64). The jobs need no qemu-user
-# binfmt (docker/setup-qemu-action). The other jobs run no ARM code and stay
-# on ubuntu-latest.
+# binfmt (docker/setup-qemu-action). A few hosts (Neoverse-V3) have no AArch32
+# and cannot run armv7 containers. The step "armv7 host check" of the build job
+# fails within seconds there, and armv7-retry.yml re-runs the job on another
+# host. The other jobs run no ARM code and stay on ubuntu-latest.
 #
 # These settings must exist once, outside this file:
 #   - The secret TSX_APORTS_PRIVKEY holds the signing key, base64-encoded.
@@ -164,6 +166,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # The image is the armv7 tag of scripts/arch-image.sh. The job stops here
+      # on a host without AArch32. The step name is the contract with
+      # armv7-retry.yml.
+      - name: armv7 host check
+        run: |
+          set -eu
+          . scripts/arch-image.sh
+          ensure_image armv7
+          ALPINE_IMAGE=$(arch_image armv7) sh scripts/armv7-runner.sh
 
       - name: Decide if this run publishes
         id: mode
