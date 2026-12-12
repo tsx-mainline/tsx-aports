@@ -35,8 +35,11 @@
 # 0.3.8: no touch poll, and the entities send a change only.
 # 0.3.10: the sensor "Last boot".
 # 0.3.11: Tessera, a program for each board (tss752, tsw1050).
+# 0.3.13: Tessera screens-v0.4.123 (screen firmware 0.77.0, ESPHome 2026.11.1,
+# LVGL 9.6.0). The archives hold the project that ESPHome 2026.11.1 wrote;
+# PlatformIO stays at $_pio (the same version as PIO_VERSION in tessera/build.sh).
 pkgname=tsx-xx50-panel-app
-pkgver=0.3.12
+pkgver=0.3.13
 pkgrel=0
 _pio=6.1.19
 _boards="tss752 tsw1050"
@@ -86,6 +89,6 @@ package() {
 }
 
 sha512sums="
-1ce6072f88bff0b617e24539f29a0cd0a12c32f5a460d5d5cf93ef70ad6676f318c7e0c96ac4e5c3d73cfdea49d9350843f4f2dacf51c429fcd87e6db2551c7b  tsx-xx50-panel-app-tss752-src-0.3.12.tar.gz
-981cc2900744ec03582586140ef0388acfcfc6cc00b1c98e01473e5df354f1bc1f2b9de0eb5e720319d4c6629568b06eee49ceb3ec706ec30be434eae67cccb5  tsx-xx50-panel-app-tsw1050-src-0.3.12.tar.gz
+5a2c49f3e7ec836fe5968d317017bdefbf8f54b23e5fd5524c2d876e20c251c4210dc50b78786ec480f8e670cb907e859901bade00acf9229d9dfdadcdba7a21  tsx-xx50-panel-app-tss752-src-0.3.13.tar.gz
+8608ccd3876589c2d9f71bb5fb7e9fd54c7885558cfe6092bcb9c19f8f5746f126850ca1e3ed511ed8ebf0c248458b2091a2eb448ab6f996e43f82a7c68610be  tsx-xx50-panel-app-tsw1050-src-0.3.13.tar.gz
 "
