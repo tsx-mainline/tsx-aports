@@ -36,12 +36,12 @@
 # tsx-xx50-linux release: set pkgver, _kbundle_tag and _kernelrelease, then
 # run `abuild checksum`.
 pkgname=tsx-xx50-kernel-lts
-pkgver=6.18.54_git20261209
+pkgver=6.18.54_git20261212
 pkgrel=0
 _kernelrelease=6.18.54-tsx-xx50
 # The tsx-xx50-linux release tag whose kernel bundle this package pins. This
 # release must hold the bundle with uImage-tss752 and uImage-tsw1050.
-_kbundle_tag=v0.3.11
+_kbundle_tag=v0.3.12
 pkgdesc="xx50 mainline kernel, longterm (LTS) line"
 url="https://github.com/tsx-mainline/tsx-xx50-linux"
 arch="armv7"
@@ -77,5 +77,5 @@ package() {
 }
 
 sha512sums="
-72e147b54814cb73c7f8e2d2625fea4f8559551b5b956db9945e36dd377ad1b339e909d9ddf1e3f31d3583215215e5d50136900de9f9559737093ca4cf6f4ecf  tsx-xx50-kernel-lts-bundle.tar.zst
+dca2e8d78dc8e44f10b24e23af33614b8e1f9ed35ec5565554200a741dd426751904e6ac11b80d8db6c6e846002b762818357b69b41e10d812329d3a251a26c4  tsx-xx50-kernel-lts-bundle.tar.zst
 "

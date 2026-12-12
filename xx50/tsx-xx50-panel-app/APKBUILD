@@ -36,7 +36,7 @@
 # 0.3.10: the sensor "Last boot".
 # 0.3.11: Tessera, a program for each board (tss752, tsw1050).
 pkgname=tsx-xx50-panel-app
-pkgver=0.3.11
+pkgver=0.3.12
 pkgrel=0
 _pio=6.1.19
 _boards="tss752 tsw1050"
@@ -86,6 +86,6 @@ package() {
 }
 
 sha512sums="
-8ef63380875a08a74089899883e76c5fc84ee6da6b014485188ebe5ac7582442f25a3161c6cc7f31445f37e254d460b8f79fec56a127895493db710392bb2a3b  tsx-xx50-panel-app-tss752-src-0.3.11.tar.gz
-e9b94609c800a1b9ff3edc2a94ffe6cf33bffa6d1860694e7d7e0f4bfb7ac0910b2287e8104bb619268fc8abdc4bfff077b4ddee5c5d993bf8ed63ac142b98c7  tsx-xx50-panel-app-tsw1050-src-0.3.11.tar.gz
+1ce6072f88bff0b617e24539f29a0cd0a12c32f5a460d5d5cf93ef70ad6676f318c7e0c96ac4e5c3d73cfdea49d9350843f4f2dacf51c429fcd87e6db2551c7b  tsx-xx50-panel-app-tss752-src-0.3.12.tar.gz
+981cc2900744ec03582586140ef0388acfcfc6cc00b1c98e01473e5df354f1bc1f2b9de0eb5e720319d4c6629568b06eee49ceb3ec706ec30be434eae67cccb5  tsx-xx50-panel-app-tsw1050-src-0.3.12.tar.gz
 "
