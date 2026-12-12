@@ -235,7 +235,7 @@ jobs:
       - name: Probe the armv7 container
         id: armv7
         env:
-          TSX_ARMV7_FORCE_QEMU: ${{ vars.TSX_ARMV7_FORCE_QEMU }}
+          TSX_ARMV7_FORCE_QEMU: "1"
         run: |
           set -eu
           . scripts/arch-image.sh
