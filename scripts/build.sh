@@ -233,9 +233,11 @@ order_dirs() {
 # natively, and its uname -m says aarch64 because the kernel is 64-bit. Build
 # tools (CMake, for example) then pick the 64-bit code. linux32 makes uname -m
 # say armv8l, like a 32-bit ARM machine. A container under qemu-user already
-# says armv7l and needs nothing.
+# says armv7l, refuses linux32 and needs nothing. A host with qemu-arm binfmt
+# registered runs the container under qemu-user (QEMU_ARM_BINFMT is the path
+# that the test changes).
 arm32_prefix() {
-	if [ "$1" = armv7 ] && [ "$(uname -m)" = aarch64 ]; then echo linux32; fi
+	if [ "$1" = armv7 ] && [ "$(uname -m)" = aarch64 ] && [ ! -e "${QEMU_ARM_BINFMT:-/proc/sys/fs/binfmt_misc/qemu-arm}" ]; then echo linux32; fi
 }
 
 # pkg_arch PKGDIR WANT: the architecture to build PKGDIR for, or nothing when

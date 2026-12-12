@@ -24,9 +24,12 @@
 # Runners. The jobs that run ARM code (build and chromium-watch) run on the
 # hosted arm64 runner ubuntu-24.04-arm. This runner runs the armv7 and aarch64
 # containers of scripts/build.sh and scripts/index.sh natively
-# (docker --platform linux/arm/v7 and linux/arm64). The jobs need no qemu-user
-# binfmt (docker/setup-qemu-action). The other jobs run no ARM code and stay
-# on ubuntu-latest.
+# (docker --platform linux/arm/v7 and linux/arm64). A few hosts have no
+# AArch32 and cannot run armv7 containers. The build job probes for this
+# (scripts/armv7-runner.sh) and registers qemu-user (docker/setup-qemu-action)
+# on such a host. The armv7 pass is then about 9 times slower. It still fits
+# the job limit (README.md, "CI"). The other jobs run no ARM code and stay on
+# ubuntu-latest.
 #
 # These settings must exist once, outside this file:
 #   - The secret TSX_APORTS_PRIVKEY holds the signing key, base64-encoded.
@@ -225,12 +228,38 @@ jobs:
           openssl rsa -in "$RUNNER_TEMP/keys/ci-throwaway.rsa" -pubout -out "$RUNNER_TEMP/keys/ci-throwaway.rsa.pub"
           echo "TSX_APORTS_KEY=$RUNNER_TEMP/keys/ci-throwaway.rsa" >> "$GITHUB_ENV"
 
-      # The runner has no qemu-user binfmt. If it could not run the containers
-      # natively, these commands would fail. The log lines show the host
-      # architecture and the architecture of each container. The step fails
-      # when a container reports another architecture than its own.
-      # scripts/arch-image.sh gives each architecture its own image tag.
-      - name: Check that the armv7 and aarch64 containers run natively
+      # Most runner hosts run armv7 containers natively. A host without
+      # AArch32 fails with "exec format error". The probe runs one armv7
+      # container of its own image tag (scripts/arch-image.sh). On a host that
+      # fails, the job registers qemu-user for arm and probes again.
+      - name: Probe the armv7 container
+        id: armv7
+        env:
+          TSX_ARMV7_FORCE_QEMU: ${{ vars.TSX_ARMV7_FORCE_QEMU }}
+        run: |
+          set -eu
+          . scripts/arch-image.sh
+          ensure_image armv7
+          ALPINE_IMAGE=$(arch_image armv7) sh scripts/armv7-runner.sh probe
+
+      - name: Register qemu for armv7 (this host cannot run armv7 containers)
+        if: steps.armv7.outputs.native == 'false'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm
+
+      - name: Check the armv7 container with qemu
+        if: steps.armv7.outputs.native == 'false'
+        run: |
+          set -eu
+          . scripts/arch-image.sh
+          ALPINE_IMAGE=$(arch_image armv7) sh scripts/armv7-runner.sh verify
+
+      # The log lines show the host architecture and the architecture of each
+      # container. The step fails when a container reports another
+      # architecture than its own. scripts/arch-image.sh gives each
+      # architecture its own image tag.
+      - name: Check that the armv7 and aarch64 containers report their architecture
         run: |
           set -eu
           echo "host $(uname -m), qemu-arm binfmt $([ -e /proc/sys/fs/binfmt_misc/qemu-arm ] && echo registered || echo absent)"
