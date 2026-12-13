@@ -38,13 +38,13 @@ SRCDEST="$startdir/dist"
 # /boot/tsxboot-emmc-<flavor>.img. Only the image of the SELECTED flavor goes
 # into the eMMC boot partition (tsx-kernel-flavor, tsx-xx60-boot-tools).
 pkgname=tsx-xx60-kernel-stable
-pkgver=7.2.8_git20261006
-pkgrel=1
-_kernelrelease=7.2.8-00119-geddf71e798ef
+pkgver=7.2.8_git20261212
+pkgrel=0
+_kernelrelease=7.2.8-00122-g6f6558ca4bb6
 # The tsx-xx60-linux release tag whose "kbundle" CI asset this package pins.
 # release.yml of that repo builds the asset when the tag is pushed. The tag
 # builds the kernel of its kernel/KERNEL_REV.stable.
-_kbundle_tag=v0.3.12
+_kbundle_tag=v0.3.14
 pkgdesc="xx60 mainline kernel, latest stable line"
 url="https://github.com/tsx-mainline/tsx-xx60-linux"
 arch="armv7"
@@ -71,5 +71,5 @@ package() {
 }
 
 sha512sums="
-571d6724e7aaa78d2cdbb0257b468770a08158ab506fd5104b49bfaa39ba95afb10f0fc68c8478faa953abd23ba62b404970b3c3f797280ef7ab667fb3725ac0  tsx-xx60-kernel-stable-bundle.tar.zst
+b841e07fddc958b420f85011edb503bababf675020ca43e8e15884287c66348c3d211aaee82557d17e5f63f286f1adfb1d0ef3c84516c7aa2b577dbf5bd66473  tsx-xx60-kernel-stable-bundle.tar.zst
 "

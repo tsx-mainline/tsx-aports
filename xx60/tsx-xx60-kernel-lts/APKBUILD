@@ -38,13 +38,13 @@ SRCDEST="$startdir/dist"
 # /boot/tsxboot-emmc-<flavor>.img. Only the image of the SELECTED flavor goes
 # into the eMMC boot partition (tsx-kernel-flavor, tsx-xx60-boot-tools).
 pkgname=tsx-xx60-kernel-lts
-pkgver=6.18.54_git20261006
-pkgrel=1
-_kernelrelease=6.18.54-00121-g58619999fb5f
+pkgver=6.18.54_git20261212
+pkgrel=0
+_kernelrelease=6.18.54-00124-g6dc1d53d9d10
 # The tsx-xx60-linux release tag whose "kbundle" CI asset this package pins.
 # release.yml of that repo builds the asset when the tag is pushed. The tag
 # builds the kernel of its kernel/KERNEL_REV.lts.
-_kbundle_tag=v0.3.12
+_kbundle_tag=v0.3.14
 pkgdesc="xx60 mainline kernel, longterm (LTS) line"
 url="https://github.com/tsx-mainline/tsx-xx60-linux"
 arch="armv7"
@@ -71,5 +71,5 @@ package() {
 }
 
 sha512sums="
-edd6f2d6989bbe77f83f97a35de46cf94a0baf4629f68949a44366b7409568e3feaed08c77b12b764f2eeb02d764e865b077a46a574f3d977a0cb467bb83e8c5  tsx-xx60-kernel-lts-bundle.tar.zst
+6fdd8a6f50058f6934c126e79636152dfb44cc26d0f28ca99603a795e1ee93012afdaf008fd53d85382492c74f693b74bcd9bb92bb1788b98c2e843776b24c84  tsx-xx60-kernel-lts-bundle.tar.zst
 "
