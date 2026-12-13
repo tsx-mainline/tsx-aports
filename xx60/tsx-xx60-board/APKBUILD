@@ -24,8 +24,9 @@
 # 0.3.9: the files are the same as in 0.3.8. The version follows the release.
 # 0.3.12: the files are the same as in 0.3.9. The version follows the release.
 # 0.3.13: the files are the same as in 0.3.9. The version follows the release.
+# 0.3.14: the files are the same as in 0.3.9. The version follows the release.
 pkgname=tsx-xx60-board
-pkgver=0.3.13
+pkgver=0.3.14
 pkgrel=0
 pkgdesc="TSX xx60 board layer: board file, hardware tools, services, keys, Bluetooth chip, TFA9890 and audio"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -143,6 +144,6 @@ _ha() {
 }
 
 sha512sums="
-73cb1d92c71aab2aa247684af4e1d76fe4b1bb8c1f032859911c492e9b949c707f3ae5c6ab98017cb2f02c771e980620194bba69188ac02bd2759f4a05cdbf3d  tsx-xx60-linux-0.3.13.tar.gz
+6ac686dea661008782807548735fbd975c36b9365b5fe8ea2ba1c0a21310629ec739ccc296282ab2e481401c3d663aa3561b0939703c5b70a471356166c08b30  tsx-xx60-linux-0.3.14.tar.gz
 b220767df979e4315233643d8285c9a26925684f95ef1d0c3ad87e05042598c33e630ba960a5569e3ee971a2e86ff0f44ac7361f03dcc5dee78995faa8fa1189  cage-0.3.1.tar.gz
 "
