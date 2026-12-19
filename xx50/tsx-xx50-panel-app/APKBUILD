@@ -38,8 +38,10 @@
 # 0.3.13: Tessera screens-v0.4.123 (screen firmware 0.77.0, ESPHome 2026.11.1,
 # LVGL 9.6.0). The archives hold the project that ESPHome 2026.11.1 wrote;
 # PlatformIO stays at $_pio (the same version as PIO_VERSION in tessera/build.sh).
+# 0.3.14: the panel announces its ESPHome API over mDNS (avahi, through
+# tsx-panel-app 0.3.14), so Home Assistant follows a new address of the panel.
 pkgname=tsx-xx50-panel-app
-pkgver=0.3.13
+pkgver=0.3.14
 pkgrel=0
 _pio=6.1.19
 _boards="tss752 tsw1050"
@@ -53,7 +55,7 @@ license="AGPL-3.0-or-later"
 # tsx_drm draws with libdrm (no SDL, no EGL). The live camera view decodes
 # JPEG pictures with libjpeg-turbo. tsx-xx50-board 0.3.11 has the udev rule
 # for /dev/input/tsx-touch and the program names of panel-app-board.conf.
-depends="tsx-panel-app>=0.3.6 tsx-xx50-board>=$pkgver libdrm libjpeg-turbo libstdc++"
+depends="tsx-panel-app>=0.3.14 avahi tsx-xx50-board>=$pkgver libdrm libjpeg-turbo libstdc++"
 makedepends="build-base libdrm-dev libjpeg-turbo-dev python3 py3-pip"
 options="net !check !fhs"
 _rel="https://github.com/tsx-mainline/tsx-xx50-linux/releases/download/v$pkgver"
@@ -89,6 +91,6 @@ package() {
 }
 
 sha512sums="
-5a2c49f3e7ec836fe5968d317017bdefbf8f54b23e5fd5524c2d876e20c251c4210dc50b78786ec480f8e670cb907e859901bade00acf9229d9dfdadcdba7a21  tsx-xx50-panel-app-tss752-src-0.3.13.tar.gz
-8608ccd3876589c2d9f71bb5fb7e9fd54c7885558cfe6092bcb9c19f8f5746f126850ca1e3ed511ed8ebf0c248458b2091a2eb448ab6f996e43f82a7c68610be  tsx-xx50-panel-app-tsw1050-src-0.3.13.tar.gz
+6a1e71f8f3886033e7f5af5b80e6acf4e420043ee50917b2a33a6c0059b1557b26f6d0f51830790d41458436cd70e6d0899c9341b45766db11af8ed5c6e34f50  tsx-xx50-panel-app-tss752-src-0.3.14.tar.gz
+c673c2bc99983a0988951a325c950c39040a1896b7a1e1383cfe174b45bc3e7cd0181775963f690dadfce11936345a61929f046fd6d2f867ffb869673b2a18de  tsx-xx50-panel-app-tsw1050-src-0.3.14.tar.gz
 "

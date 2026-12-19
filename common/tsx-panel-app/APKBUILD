@@ -15,7 +15,7 @@
 # new tag, run `abuild checksum` (README.md, "Source of the packages").
 # 0.3.10: the sensor "Last boot".
 pkgname=tsx-panel-app
-pkgver=0.3.10
+pkgver=0.3.14
 pkgrel=0
 pkgdesc="TSX panel app: service, layout checker and layout editor (shared part)"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -50,5 +50,5 @@ package() {
 }
 
 sha512sums="
-b7822565ac81448f2cb8bb165745b875f966054e4de7fb934d9e05ec725ee19a38689b069c0ce92c9ca6a1ba2d0e169210b1250bc04c507a8f341f5a5374ee39  tsx-linux-common-0.3.10.tar.gz
+2cb002f104df11cc38080f563344f79b480d9b90bacb5e69c48d774c6e569c12e97e63cc3d765b6893fd985c62a8ca51ea52a91c04091126a0b3f0ca3a6ad777  tsx-linux-common-0.3.14.tar.gz
 "
