@@ -50,7 +50,7 @@ SRCDEST="$startdir/dist"
 # pkgver: <upstream kernel version>_git<YYYYMMDD> (the staging date), as for
 # uc-pxx-kernel-lts. _kernelrelease records the exact build.
 pkgname=uc-pxx-kernel-stable
-pkgver=7.3.5_git20261218
+pkgver=7.3.5_git20261219
 pkgrel=0
 # 7.3.5_git20261121-r0: the first stable build, kernel commit 1217d359257b
 # (uc-pxx-stable on v7.3.5: the 21 commits of uc-pxx-lts d02e92631f28 that
@@ -89,9 +89,18 @@ pkgrel=0
 # before. One build of this file set is published (this pkgrel, testing);
 # NOT BOOTED FROM A SLOT before its first session. The RGA commits ran
 # from RAM on one UC-P10 only.
-_kernelrelease=7.3.5-g22846db2fee0
+# 7.3.5_git20261219-r0: kernel commit 57bd9acff9bf = 22846db2fee0 with two
+# RGA commits: the NV15 source line stride is aligned to 16 bytes (an NV15
+# width that is not a multiple of 64 converted wrong before), and an NV15
+# crop with a column offset that is not 0 is refused. The same config and
+# DTBs as 22846db2. The bundle of the release uc-pxx-kernel-20261219, a
+# new token. With dptx.bin and its licence, as before. One build of this
+# file set is published (this pkgrel, testing); NOT BOOTED FROM A SLOT
+# before its first session. The two commits ran from RAM on one UC-P10
+# only.
+_kernelrelease=7.3.5-g57bd9acff9bf
 # The tsx-aports release that holds the bundle (uc-pxx-kernel-<YYYYMMDD>).
-_kbundle_tag=uc-pxx-kernel-20261218
+_kbundle_tag=uc-pxx-kernel-20261219
 # linux-firmware: the tag and the sha256 of the two files (= FW_PINS of
 # ci/build-kernel.sh of uc-pxx-linux c2efce1b).
 _lfw_tag=20261019
@@ -139,7 +148,7 @@ package() {
 }
 
 sha512sums="
-1f253d4619ae630829d625a1b85479306f009b79102f1a28d1c713fce2d5577c3116b597ce7c635d71d962d2d42df23877f6dd342c9a09e8a362e3b4094a51db  uc-pxx-kernel-stable-bundle.tar.zst
+6ae8353cea88141269128da9f8af61a38de3abb1c8909ba92adbd94e189139b5318c61863142f68e8905a4bef2ea14187c886ae11d57703edfb80572f9d68ce0  uc-pxx-kernel-stable-bundle.tar.zst
 73d3febd81f052092f72ea5039172a320275f4940f6e28638734732a52fe063ae59bd2c6ca07bfa89e9f9c36490a6ecdd435c422bff7f821dfe466b5a59c1ad3  linux-firmware-20261019-rockchip-dptx.bin
 aa6f9161633a6f0751dceff097af57bafdb4bfdaed9c1bca5b90c4b63c8f815476f5bf1bba99d47dbf959acad53462e19d213b0d3e25ca0d09017810198e3838  linux-firmware-20261019-LICENCE.rockchip
 "
