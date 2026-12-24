@@ -1,13 +1,16 @@
 #!/bin/bash
 # Host test of the sources and the pins of every APKBUILD. It needs no
-# network and no docker.
+# network and no docker. The family folders come from the tree
+# (families.sh).
 #   1. Each source= item has a sha512sums line, and each sha512sums line has
 #      a source= item. A local source file exists next to the APKBUILD.
 #   2. The builddir of a recipe that downloads a GitHub tag archive is the
 #      top directory of that archive (<repo>-<tag without a leading v>).
 #   3. A kernel package names a release (_kbundle_tag), and its
 #      _kernelrelease starts with the version of pkgver. An xx70 kernel
-#      package names the tsx-aports release xx70-kernel-<date of pkgver>.
+#      package names the tsx-aports release xx70-kernel-<date of pkgver>, a
+#      uc-pxx kernel package uc-pxx-kernel-<date of pkgver>. A kernel package
+#      of another family fails until this test has a rule for it.
 #   4. scripts/pin-kernel.sh, against a local server with a fixture bundle:
 #      it writes the three values and keep/ (keep-pins.sh), and it refuses
 #      a bundle with a wrong kernel.release, a wrong CHECKSUMS.sha256 and a
@@ -57,7 +60,9 @@ recipe_vars() {
 }
 
 echo "== 1/2/3. the recipes =="
-for D in "$REPO"/common/*/ "$REPO"/xx60/*/ "$REPO"/xx50/*/ "$REPO"/xx70/*/; do
+. "$HERE/tests/families.sh"
+[ -n "$FAMILIES" ] || bad "no family folder with a recipe was found"
+for D in $(for c in $FAMILIES; do echo "$REPO/$c"/*/; done); do
 	[ -f "$D/APKBUILD" ] || continue
 	P=$(basename "$D")
 	V=$(recipe_vars "${D%/}")
@@ -114,6 +119,14 @@ for D in "$REPO"/common/*/ "$REPO"/xx60/*/ "$REPO"/xx50/*/ "$REPO"/xx70/*/; do
 		# with the date of pkgver.
 		case $KB in "xx70-kernel-${PV##*_git}") ok "$P: _kbundle_tag $KB";; *) bad "$P: _kbundle_tag is '$KB', expected xx70-kernel-${PV##*_git}";; esac
 		case $KR in "${PV%%_*}"-[0-9]*-g[0-9a-f]*) ok "$P: _kernelrelease $KR fits pkgver $PV";; *) bad "$P: _kernelrelease '$KR' does not fit pkgver $PV";; esac;;
+	uc-pxx-kernel-*)
+		# The bundle is an asset of a tsx-aports release uc-pxx-kernel-<YYYYMMDD>
+		# with the date of pkgver. The release of a kernel that is exactly on
+		# a tag of the fork has no commit count (6.18.54-gHASH).
+		case $KB in "uc-pxx-kernel-${PV##*_git}") ok "$P: _kbundle_tag $KB";; *) bad "$P: _kbundle_tag is '$KB', expected uc-pxx-kernel-${PV##*_git}";; esac
+		case $KR in "${PV%%_*}"-g[0-9a-f]*|"${PV%%_*}"-[0-9]*-g[0-9a-f]*) ok "$P: _kernelrelease $KR fits pkgver $PV";; *) bad "$P: _kernelrelease '$KR' does not fit pkgver $PV";; esac;;
+	*-kernel-*)
+		bad "$P: no kernel check for this family, add one to test-sources.sh";;
 	esac
 	if grep -q "^0\{128\}  " "$D/APKBUILD"; then
 		case $P in tsx-xx60-kernel-*) ;; *) warn "$P: a sha512 is pending (all zeros): run abuild checksum after the tag or the release";; esac
@@ -124,12 +137,12 @@ echo "== 5. file modes =="
 # A GitHub tag archive has group-writable files. tsx-config and the plugin
 # loader of tsx-ha refuse a group-writable plugin. The bundle of a kernel
 # release has the user of the CI runner as the owner of its files.
-for D in "$REPO"/common/*/ "$REPO"/xx60/*/ "$REPO"/xx50/*/ "$REPO"/xx70/*/; do
+for D in $(for c in $FAMILIES; do echo "$REPO/$c"/*/; done); do
 	A=$D/APKBUILD; [ -f "$A" ] || continue; P=$(basename "$D")
 	if grep -qE 'cp -a "\$builddir"|stat -c %a' "$A"; then
 		grep -q 'chmod -R go-w "$pkgdir"$' "$A" && ok "$P: no group-writable files" || bad "$P: keeps the modes of the archive without chmod -R go-w"
 	fi
-	case $P in tsx-xx60-kernel-*|tsx-xx50-kernel-*|tsx-xx70-kernel-*)
+	case $P in *-kernel-*)
 		grep -q 'chown -R 0:0 "$pkgdir"/lib$' "$A" && grep -q 'chmod -R go-w "$pkgdir"/lib$' "$A" \
 			&& ok "$P: root owns the module tree, no group-writable files" || bad "$P: the module tree keeps the owner or the modes of the bundle";;
 	esac

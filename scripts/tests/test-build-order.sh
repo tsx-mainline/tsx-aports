@@ -7,6 +7,9 @@
 #      stops with a message.
 #   2. The real tree, for armv7 and aarch64: no package is built before one of
 #      its depends or makedepends that a recipe of the same pass makes. The
+#      families of a pass come from the folders: a folder is in the pass of
+#      each architecture that one of its recipes names (noarch names none).
+#      Each of them must also be in the list of that pass in build.sh. The
 #      known chains are also checked (for example tsx-base before
 #      tsx-autoupdate, tsx-kiosk and tsx-setup before tsx-ha).
 set -uo pipefail
@@ -48,8 +51,34 @@ OUT=$( (src_build "$R"; printf '%s\n' common/a common/b | order_dirs) 2>&1); RC=
 [ $RC != 0 ] && case "$OUT" in *"dependency cycle"*) ok "a cycle stops with a message";; *) bad "cycle message: $OUT";; esac || bad "cycle accepted: $OUT"
 
 echo "== 2. the real tree =="
+. "$HERE/tests/families.sh"
+# pass_cats ARCH: the families that have a recipe which names ARCH.
+pass_cats() {
+	(cd "$REPO" && src_build "$REPO" && for c in $FAMILIES; do
+		for d in "$c"/*/; do
+			[ -f "${d}APKBUILD" ] || continue
+			case " $(apkbuild_arch "${d%/}") " in *" $1 "*) echo "$c"; break;; esac
+		done
+	done) | tr '\n' ' '
+}
+# build_cats armv7|aarch64: the family list of that pass in build.sh.
+build_cats() {
+	local n=1; [ "$1" = armv7 ] || n=2
+	sed -n 's/^[[:space:]]*case \$A in armv7) CATS="\([^"]*\)";; \*) CATS="\([^"]*\)";; esac$/\'"$n"'/p' "$REPO/scripts/build.sh"
+}
+PASSED=" $(pass_cats armv7) $(pass_cats aarch64) "
+for c in $FAMILIES; do
+	case "$PASSED" in *" $c "*) ;; *) bad "$c: no recipe names armv7 or aarch64, so no pass checks this family";; esac
+done
 for A in armv7 aarch64; do
-	LIST=$(cd "$REPO" && src_build "$REPO" && case $A in armv7) CATS="common xx60 xx50";; *) CATS="common xx70";; esac
+	CATS=$(pass_cats "$A"); BC=$(build_cats "$A")
+	echo "  $A families from the folders: $CATS"
+	[ -n "$CATS" ] || bad "$A: no family has a recipe for this pass"
+	[ -n "$BC" ] || bad "$A: the family list of build.sh was not found"
+	for c in $CATS; do
+		case " $BC " in *" $c "*) ok "$A: build.sh --all builds the family $c";; *) bad "$A: build.sh --all does not build the family $c (its list: $BC)";; esac
+	done
+	LIST=$(cd "$REPO" && src_build "$REPO" &&
 		for D in $( (for c in $CATS; do find "$c" -mindepth 1 -maxdepth 1 -type d; done) | sort); do [ -n "$(pkg_arch "$D" "$A")" ] && echo "$D"; done)
 	ORDERED=$(cd "$REPO" && src_build "$REPO" && printf '%s\n' "$LIST" | order_dirs)
 	[ "$(echo "$LIST" | sort)" = "$(echo "$ORDERED" | sort)" ] && ok "$A: the order holds the same $(echo "$LIST" | wc -l) packages" || bad "$A: the order lost or added a package"
