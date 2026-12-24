@@ -1,0 +1,56 @@
+# Run the host tests (scripts/tests/run.sh). This workflow publishes nothing.
+# It reads no secret, and its token can only read the repository.
+#
+# A push to a branch ci/<name> is the test gate before main: build.yml does not
+# run on such a push, so nothing is signed or deployed. There is no paths
+# filter, so every such push gives a result.
+#
+# Runner. Some tests build and sign fixture packages in armv7 containers, so
+# the job runs on the arm64 runner, as the build job of build.yml does. The
+# step "armv7 host check" is the contract with armv7-retry.yml.
+name: tests
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # No byte code in the work tree (as in build.yml).
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq busybox jq zstd
+
+      - name: armv7 host check
+        run: |
+          set -eu
+          . scripts/arch-image.sh
+          ensure_image armv7
+          ALPINE_IMAGE=$(arch_image armv7) sh scripts/armv7-runner.sh
+
+      # test-channels.sh compares with `apk version -t` only when this image
+      # is here.
+      - name: Get the Alpine image
+        run: docker pull -q alpine:3.24
+
+      - name: Host tests
+        env:
+          # A pull request into testing may hold commit sources (the source
+          # policy, README.md "Commit sources").
+          TSX_APORTS_CHANNEL: ${{ github.base_ref == 'testing' && 'testing' || '' }}
+        run: scripts/tests/run.sh

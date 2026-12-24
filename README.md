@@ -33,8 +33,9 @@ scripts/check-bootimg-dtbs.py   check the board DTBs of a boot image
 scripts/keep-pins.sh       keep/keep.txt for the initramfs pins of a tsx-xx60-linux tag (pin-kernel.sh runs it)
 scripts/keep-alpine.sh     keep an Alpine package that Alpine removed (keep/keep-alpine.txt)
 keep/                      the kept packages: never pruned, restored by index.sh (see "Kept packages")
-scripts/tests/             host tests (resign, board DTBs, CI Pages, testing channel, manifest, run mode, site trees, remote deps, source pins, build order, index prune, kept packages, xx70 kernel staging and flavor)
+scripts/tests/             host tests (resign, board DTBs, CI Pages, testing channel, manifest, run mode, site trees, remote deps, source pins, build order, index prune, kept packages, xx70 kernel staging and flavor). `run.sh` runs all of them (see "Host tests")
 .github/workflows/build.yml   CI: build, publish, and the daily watch jobs
+.github/workflows/tests.yml   CI: the host tests (no secret, publishes nothing)
 ```
 
 A panel fetches the published tree. It has one directory for each Alpine branch:
@@ -423,6 +424,23 @@ Two trees are in one Pages artifact. Stable keeps 2 versions of each package and
 
 The tests are `scripts/tests/test-mode.sh` (the mode of a run, the check of the testing sha, the recipes of a testing run, the trigger), `scripts/tests/test-manifest.sh` (the manifest and the wait for the CDN), `scripts/tests/test-channels.sh` (assemble, promote with subpackages, apk order), these three without docker, and `scripts/tests/test-site.sh` (docker, builds fixture packages).
 
+### Host tests
+
+The workflow `tests.yml` runs `scripts/tests/run.sh` on a push to `main`, on a push to a branch `ci/<name>`, and on every pull request. It reads no secret, its token can only read the repository, and it has no step that publishes. A push to `ci/<name>` runs only this workflow: `build.yml` runs on a push to `main` or `testing` only. So the push signs nothing and deploys nothing.
+
+`run.sh` runs every `scripts/tests/test-*.sh`. A test fails when it exits with an error, prints a `FAIL` line, or skips a part, for example when docker is missing. The tests need bash, busybox, docker with armv7 containers, git, jq, openssl, python3 and zstd. A warning does not fail the run. It shows on the run page.
+
+The tests take the family folders from the tree (`scripts/tests/families.sh`): each top folder that holds a recipe. A folder with no recipe on the branch gets a `NOTE` line. A kernel package of a new family fails `test-sources.sh` until that test has a rule for it. A new family must also be in the family lists of `scripts/build.sh`, or `test-build-order.sh` fails.
+
+Gate for a change of `main`:
+
+1. Push the commits to a branch `ci/<name>`.
+2. Wait until the workflow `tests` is green. If it is red, push a new commit to a new branch.
+3. Fast-forward `main` to the tested commit. This push also starts `build.yml`, which publishes.
+4. Delete the branch `ci/<name>`.
+
+`tests.yml` does not build the packages. To build them before `main`, open a draft pull request from the `ci/<name>` branch: the build of a pull request publishes nothing. A push to `testing` runs no host tests.
+
 ## Hosting and size
 
 GitHub Actions builds and publishes the packages. GitHub Pages serves them behind the custom domain `tsx-aports.unexceptional.net` (a `CNAME` file in the published tree). GitHub Pages has a soft limit of about 1 GB and no CDN-side pruning. `tsx-xx60-chromium` alone is over 100 MB for each build. It only repacks and does not compile, so a new build publishes within minutes of an Alpine release.
@@ -453,14 +471,16 @@ To add or change a kept Alpine file, run `scripts/keep-alpine.sh CATEGORY URL`. 
 
 ## CI
 
-`.github/workflows/build.yml` builds and publishes the repository. It has five jobs:
+`.github/workflows/build.yml` builds and publishes the repository. `.github/workflows/tests.yml` runs the host tests (see "Host tests").
 
-- **build** runs on a push to `main` that changes `common/`, `xx60/`, `xx50/`, `scripts/`, or the workflow. It also runs on manual runs and on pull requests. It does these steps:
+`build.yml` has five jobs:
+
+- **build** runs on a push to `main` that changes `common/`, `xx60/`, `xx50/`, `xx70/`, `uc-pxx/`, `keep/`, `scripts/`, or the workflow. It also runs on manual runs and on pull requests. It does these steps:
   1. `scripts/carry-forward.py` restores the published tree into `packages/v3.24`. It checks every index signature against the committed public key. It checks every apk against the checksum in its signed index.
   2. `scripts/build.sh --verify --skip-existing --skip-unreachable --all` builds in dependency order: a package comes after each package of the repo that it depends on or makes depends on. It builds only the versions that are not in the published tree. `--verify` makes the build fail when a download does not match the `sha512sums` of its APKBUILD. It skips a package with a warning when its tag archive or its release asset does not exist yet (a kernel bundle, the xx50 panel app source). The published copy of that package stays.
   3. `scripts/assemble-site.sh` runs `scripts/index.sh --keep 2`. It puts back a kept package that the tree lacks (see "Kept packages"), prunes, and re-indexes and signs the merged tree. It then builds the testing tree and checks both trees against the committed key.
 
-  The job runs on `ubuntu-24.04-arm`. Most hosts of this runner run armv7 containers natively. Some hosts (Neoverse-V3) have no AArch32 and fail with `exec format error`. The first step of the job, `armv7 host check` (`scripts/armv7-runner.sh`), logs the CPU and runs one armv7 container. On such a host it fails within seconds. The workflow `armv7-retry.yml` then re-runs the failed jobs, up to 4 times, but only when every failed job failed at that step (`scripts/armv7-retry.sh`, test: `scripts/tests/test-armv7-retry.sh`). The build uses no emulation. A `workflow_run` workflow works only from the default branch, so `armv7-retry.yml` has no effect before it is on `main`. The check of the architecture of each container tag (`scripts/arch-image.sh`) stays in a later step.
+  The job runs on `ubuntu-24.04-arm`. Most hosts of this runner run armv7 containers natively. Some hosts (Neoverse-V3) have no AArch32 and fail with `exec format error`. The first step of the job, `armv7 host check` (`scripts/armv7-runner.sh`), logs the CPU and runs one armv7 container. On such a host it fails within seconds. The workflow `armv7-retry.yml` then re-runs the failed jobs of `build` or `tests`, up to 4 times, but only when every failed job failed at that step (`scripts/armv7-retry.sh`, test: `scripts/tests/test-armv7-retry.sh`). The build uses no emulation. A `workflow_run` workflow works only from the default branch, so `armv7-retry.yml` has no effect before it is on `main`. The check of the architecture of each container tag (`scripts/arch-image.sh`) stays in a later step.
 
   A pull request builds with a throwaway key and publishes nothing. A manual run on a branch other than `main` does the same: the signing key and the Pages deploy need the ref `main`. Every deploy uploads both trees (see "Testing channel").
 - **trigger-testing** runs on a push to `testing`. It deploys nothing. It starts the workflow on `main` for the testing channel (see "Testing channel").

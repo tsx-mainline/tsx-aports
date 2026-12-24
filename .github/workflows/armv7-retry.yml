@@ -8,7 +8,7 @@
 name: armv7-retry
 on:
   workflow_run:
-    workflows: [build]
+    workflows: [build, tests]
     types: [completed]
 
 permissions:
