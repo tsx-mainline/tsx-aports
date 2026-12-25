@@ -2,8 +2,11 @@
 # Maintainer: unex <7575866+unex@users.noreply.github.com>
 # Meta package: it holds no files. It pulls the packages of the console image
 # profile of tsx-xx50-linux (rootfs/profiles/console.list): the board layer,
-# the base services and the automatic update. The image build installs the
-# kernel package tsx-xx50-kernel-lts itself. Nothing of the panel app is here.
+# the base services and the automatic update. Nothing of the panel app is
+# here.
+# This package does not install a kernel. The image build adds
+# tsx-xx50-kernel-lts if that package has the same kernel as the image.
+# If not, the panel gets no kernel updates until someone installs it.
 # The floor of tsx-xx50-board is 0.3.11, the board release that has the
 # console profile files.
 pkgname=tsx-xx50-console

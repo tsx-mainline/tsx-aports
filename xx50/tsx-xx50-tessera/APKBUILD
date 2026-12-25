@@ -3,8 +3,10 @@
 # Meta package: it holds no files. It pulls the packages of the tessera image
 # profile of tsx-xx50-linux (rootfs/profiles/tessera.list): the console
 # profile, the setup page and the panel app (Tessera, one program for each
-# board). The image build installs the kernel package tsx-xx50-kernel-lts
-# itself.
+# board).
+# This package does not install a kernel. The image build adds
+# tsx-xx50-kernel-lts if that package has the same kernel as the image.
+# If not, the panel gets no kernel updates until someone installs it.
 pkgname=tsx-xx50-tessera
 pkgver=0.3.11
 pkgrel=0
