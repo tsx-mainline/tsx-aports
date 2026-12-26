@@ -1,0 +1,12 @@
+#!/bin/sh
+# The panel app announces its ESPHome API over mDNS with avahi-daemon
+# (PANEL_APP_MDNS of panel-app-board.conf). avahi-daemon needs dbus. An image
+# of the profile tessera has both in the default runlevel
+# (rootfs/profiles/tessera.list of tsx-xx50-linux). A panel that got avahi
+# with an apk upgrade (0.3.14) did not, and after a reboot dbus did not start,
+# so there was no announcement. This adds both. They start at the next boot,
+# and the service tsx-panel-app starts avahi-daemon when it starts.
+for s in dbus avahi-daemon; do
+	rc-update add $s default >/dev/null 2>&1 || true
+done
+exit 0

@@ -40,8 +40,11 @@
 # PlatformIO stays at $_pio (the same version as PIO_VERSION in tessera/build.sh).
 # 0.3.14: the panel announces its ESPHome API over mDNS (avahi, through
 # tsx-panel-app 0.3.14), so Home Assistant follows a new address of the panel.
+# 0.3.15: the settings file survives a power cut (host-prefs-safe.patch of
+# tsx-xx50-linux), and post-install/post-upgrade add dbus and avahi-daemon to
+# the default runlevel, so the mDNS announcement also starts after a reboot.
 pkgname=tsx-xx50-panel-app
-pkgver=0.3.14
+pkgver=0.3.15
 pkgrel=0
 _pio=6.1.19
 _boards="tss752 tsw1050"
@@ -58,6 +61,7 @@ license="AGPL-3.0-or-later"
 depends="tsx-panel-app>=0.3.14 avahi tsx-xx50-board>=$pkgver libdrm libjpeg-turbo libstdc++"
 makedepends="build-base libdrm-dev libjpeg-turbo-dev python3 py3-pip"
 options="net !check !fhs"
+install="$pkgname.post-install $pkgname.post-upgrade"
 _rel="https://github.com/tsx-mainline/tsx-xx50-linux/releases/download/v$pkgver"
 source="$_rel/tsx-xx50-panel-app-tss752-src-$pkgver.tar.gz
 	$_rel/tsx-xx50-panel-app-tsw1050-src-$pkgver.tar.gz"
@@ -91,6 +95,6 @@ package() {
 }
 
 sha512sums="
-6a1e71f8f3886033e7f5af5b80e6acf4e420043ee50917b2a33a6c0059b1557b26f6d0f51830790d41458436cd70e6d0899c9341b45766db11af8ed5c6e34f50  tsx-xx50-panel-app-tss752-src-0.3.14.tar.gz
-c673c2bc99983a0988951a325c950c39040a1896b7a1e1383cfe174b45bc3e7cd0181775963f690dadfce11936345a61929f046fd6d2f867ffb869673b2a18de  tsx-xx50-panel-app-tsw1050-src-0.3.14.tar.gz
+c9a36de09ab07d61cf0d472d671489c84848bc9a2fac14d316b7cf3b6cdea445c3c407c9fa555165c341b83eccac421ac3474702db53a9cbbeba846640b2e59f  tsx-xx50-panel-app-tss752-src-0.3.15.tar.gz
+e8b65304f1ef78df05978f10cc28ac4af6d7f7ab6e884ae6177bc8cdebf8291a5832acee3e6be16b8a5c8cd1d4bb6e844f3d7ed3cfbd88c35153f4dad2643404  tsx-xx50-panel-app-tsw1050-src-0.3.15.tar.gz
 "
