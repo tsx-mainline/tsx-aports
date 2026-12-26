@@ -9,15 +9,12 @@
 # 0.3.11: the setup page shows ORIENTATION_HW of hw.conf as the default orientation.
 # 0.3.12: the setup page shows the distance field for a tof sensor only. Needs
 # tsx_presence.py of tsx-base 0.3.12.
-# 0.3.12.1 (stable backport, tsx-linux-common backport-0.3.12.1-setup = v0.3.12 +
-# one commit): the two setup-page security fixes of 0.3.13_pre20261126 in
-# tsx-setupd only. Without the tsx-ha plugin only an HA_URL that a person set
-# gives "Log in with Home Assistant" (no login from the origin of KIOSK_URL); a
-# loopback request is served only with the Host 127.0.0.1, localhost or [::1]
-# and the port of the page (else 403). The sum is zeros until the tag v0.3.12.1
-# exists; then abuild checksum.
+# 0.3.12.1: without the tsx-ha plugin, only an HA_URL that a person set gives "Log in
+# with Home Assistant". A loopback request needs a loopback Host.
+# 0.3.15: setup.conf is in /usr/local/share/tsx/defaults, and /etc/tsx/setup.conf holds
+# only the changes of the user. The file setup-done marks a finished setup.
 pkgname=tsx-setup
-pkgver=0.3.12.1
+pkgver=0.3.15
 pkgrel=0
 pkgdesc="TSX on-panel setup page and its root helper"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -26,8 +23,8 @@ license="GPL-2.0-or-later"
 # tsx-setupd 0.3.4 needs the key HA_URL of tsx-config and `tsx-panelctl state`
 # (the Panel section of the page) of tsx-base 0.3.4. 0.3.5: the group
 # tsx-setup-screen may read the pairing code for the screen (the panel app).
-depends="tsx-base>=0.3.12 python3"
-install="$pkgname.pre-install $pkgname.pre-upgrade"
+depends="tsx-base>=0.3.15 python3"
+install="$pkgname.pre-install $pkgname.pre-upgrade $pkgname.post-install $pkgname.post-upgrade"
 # The panel software lives in /usr/local (and /opt/lva for the voice shim), as in the image.
 options="!check !fhs"
 source="tsx-linux-common-$pkgver.tar.gz::https://github.com/tsx-mainline/tsx-linux-common/archive/refs/tags/v$pkgver.tar.gz"
@@ -42,5 +39,5 @@ package() {
 }
 
 sha512sums="
-236bbb2ea208446ebb634b9f2428a7be90ad7e5c30c6cab6c164ee8f03e188c67c34aeed71ddaeddb2dbbf06be154187725bcad4ad4bb33c842f483cd1610192  tsx-linux-common-0.3.12.1.tar.gz
+75266ccf1e070cdb06e70b0dc386b7038a9fe1bc79bc6e081e4dd745e3dad946abee3e86a9854de5a533dc0c4998b65b5f5709e22ac1c0f00531485b5537b268  tsx-linux-common-0.3.15.tar.gz
 "

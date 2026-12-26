@@ -5,9 +5,10 @@
 # Source: the signed tag v$pkgver of tsx-linux-common. The build downloads the
 # GitHub archive of that tag. sha512sums holds the sum of the archive. After a
 # new tag, run `abuild checksum` (README.md, "Source of the packages").
+# 0.3.15: no change in this package. It follows the version of the archive.
 pkgname=tsx-splash
-pkgver=0.2.0
-pkgrel=1
+pkgver=0.3.15
+pkgrel=0
 pkgdesc="TSX boot splash: framebuffer tool, splash frames and console fonts"
 url="https://github.com/tsx-mainline/tsx-aports"
 arch="armv7 aarch64"
@@ -38,5 +39,5 @@ package() {
 }
 
 sha512sums="
-97123b7ac4fa1b72deb20291a562b3d0159ec1577efbf8ae1eead721de43b355f9a66cdf46db1a00742866fda83926a9448e39f7443cb688a0e0a64957c28d3e  tsx-linux-common-0.2.0.tar.gz
+75266ccf1e070cdb06e70b0dc386b7038a9fe1bc79bc6e081e4dd745e3dad946abee3e86a9854de5a533dc0c4998b65b5f5709e22ac1c0f00531485b5537b268  tsx-linux-common-0.3.15.tar.gz
 "

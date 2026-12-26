@@ -9,15 +9,13 @@
 # 0.3.10: the KIOSK_DARK setting adds the dark mode flags of the browser.
 # 0.3.12: the file /run/tsx/kiosk.ready when the page has painted, and the on-screen
 # keyboard follows KIOSK_DARK.
-# 0.3.12.2 (stable backport, tsx-linux-common stable-devtools-0.3.12.2 = v0.3.12.1
-# + the DevTools fix of 0.3.13_pre20261128): kiosk-session starts the browser
-# with DevTools on 127.0.0.1:9222 but without --remote-allow-origins=*, so
-# Chromium refuses a DevTools WebSocket with an Origin header and no web page
-# can open it. Only kiosk-session changes (/etc/kiosk.conf does not). 0.3.12.1
-# is tsx-setup only. The sum is zeros until the tag v0.3.12.2 exists; then
-# abuild checksum.
+# 0.3.12.2: DevTools without --remote-allow-origins=*, so no web page can open it.
+# 0.3.15: kiosk.conf is in /usr/local/share/tsx/defaults, and /etc/kiosk.conf holds only
+# the changes of the user. The quick-settings overlay reads overlay.json (cJSON). A
+# five-finger hold opens it. kiosk-session waits up to KIOSK_URL_WAIT (30 s) for the
+# server of KIOSK_URL.
 pkgname=tsx-kiosk
-pkgver=0.3.12.2
+pkgver=0.3.15
 pkgrel=0
 pkgdesc="TSX kiosk: session script, orientation, on-screen keyboard and quick-settings overlay"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -25,11 +23,11 @@ arch="armv7 aarch64"
 license="GPL-2.0-or-later"
 # The browser and the compositor patch are family packages (the meta package
 # tsx-<family>-kiosk adds them).
-depends="tsx-base tsx-idled tsx-splash brightnessctl cairo curl font-dejavu libinput mesa-dri-gallium mesa-egl
+depends="tsx-base>=0.3.15 tsx-idled tsx-splash brightnessctl cairo cjson curl font-dejavu libinput mesa-dri-gallium mesa-egl
 	mesa-gbm mesa-gles python3 seatd seatd-openrc squeekboard sway swaybg wayland-libs-client wlr-randr
 	wvkbd-mobintl"
-makedepends="cairo-dev linux-headers wayland-dev wayland-protocols wlr-protocols"
-install="$pkgname.pre-install $pkgname.post-install"
+makedepends="cairo-dev cjson-dev linux-headers wayland-dev wayland-protocols wlr-protocols"
+install="$pkgname.pre-install $pkgname.pre-upgrade $pkgname.post-install $pkgname.post-upgrade"
 # The panel software lives in /usr/local (and /opt/lva for the voice shim), as in the image.
 # Up to 0.2.0, this package held /etc/motd (replaces="alpine-baselayout"), and
 # tsx-banner wrote it at each boot, so every upgrade left a motd.apk-new. No TSX
@@ -41,7 +39,8 @@ builddir="$srcdir/tsx-linux-common-$pkgver"
 build() {
 	cd "$builddir"/kiosk/src
 	# tsx-overlay is a layer-shell client. The layer-shell protocol comes from
-	# wlr-protocols. The overlay also needs the xdg-shell glue code.
+	# wlr-protocols. The overlay also needs the xdg-shell glue code. It reads
+	# overlay.json with cJSON.
 	mkdir -p proto
 	local ls=/usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml
 	wayland-scanner client-header $ls proto/wlr-layer-shell-unstable-v1-client-protocol.h
@@ -49,7 +48,7 @@ build() {
 	wayland-scanner private-code /usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml \
 		proto/xdg-shell-protocol.c
 	${CC:-gcc} $CFLAGS -O2 -Wall -Iproto -o tsx-overlay tsx-overlay.c proto/*.c \
-		$(pkg-config --cflags --libs cairo wayland-client) -lm
+		$(pkg-config --cflags --libs cairo wayland-client) -lm -lcjson
 }
 
 package() {
@@ -88,5 +87,5 @@ _cursors() {
 }
 
 sha512sums="
-1cf56bab3e3e1edc2bd4180f32f9ca49a8926089942479a2ad6dc463e96ca4d7590a59d81bd04c1b583d7e17ffad98feb26f66e02f5af2d144081d4e94f38172  tsx-linux-common-0.3.12.2.tar.gz
+75266ccf1e070cdb06e70b0dc386b7038a9fe1bc79bc6e081e4dd745e3dad946abee3e86a9854de5a533dc0c4998b65b5f5709e22ac1c0f00531485b5537b268  tsx-linux-common-0.3.15.tar.gz
 "

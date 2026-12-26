@@ -14,8 +14,11 @@
 # GitHub archive of that tag. sha512sums holds the sum of the archive. After a
 # new tag, run `abuild checksum` (README.md, "Source of the packages").
 # 0.3.10: the sensor "Last boot".
+# 0.3.14: PANEL_APP_MDNS announces the ESPHome API over mDNS (opt-in).
+# 0.3.15: panel-app.conf moved to /usr/local/share/tsx/defaults. /etc/tsx/panel-app.conf
+# holds only the changes of the user.
 pkgname=tsx-panel-app
-pkgver=0.3.14
+pkgver=0.3.15
 pkgrel=0
 pkgdesc="TSX panel app: service, layout checker and layout editor (shared part)"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -29,8 +32,8 @@ license="GPL-2.0-or-later"
 # 0.3.5: the program runs as the user tsx-panel-app (the install scripts
 # make it). tsx-panelctl of tsx-base 0.3.5 takes its root actions, and
 # tsx-setup 0.3.5 lets it read the pairing code.
-depends="tsx-base>=0.3.6 tsx-setup>=0.3.6 python3"
-install="$pkgname.pre-install $pkgname.pre-upgrade"
+depends="tsx-base>=0.3.15 tsx-setup>=0.3.6 python3"
+install="$pkgname.pre-install $pkgname.pre-upgrade $pkgname.post-install $pkgname.post-upgrade"
 # The panel software lives in /usr/local, as in the image.
 options="!check !fhs"
 source="tsx-linux-common-$pkgver.tar.gz::https://github.com/tsx-mainline/tsx-linux-common/archive/refs/tags/v$pkgver.tar.gz"
@@ -50,5 +53,5 @@ package() {
 }
 
 sha512sums="
-2cb002f104df11cc38080f563344f79b480d9b90bacb5e69c48d774c6e569c12e97e63cc3d765b6893fd985c62a8ca51ea52a91c04091126a0b3f0ca3a6ad777  tsx-linux-common-0.3.14.tar.gz
+75266ccf1e070cdb06e70b0dc386b7038a9fe1bc79bc6e081e4dd745e3dad946abee3e86a9854de5a533dc0c4998b65b5f5709e22ac1c0f00531485b5537b268  tsx-linux-common-0.3.15.tar.gz
 "

@@ -12,14 +12,15 @@
 # packages of each family pull this package.
 # 0.3.8: tsx-display-power starts fewer processes for the repeated off. It is the
 # only file that differs from 0.2.0.
+# 0.3.15: tsx-idled reads the kiosk.conf layers with tsx-conf.h (defaults, board, user).
 pkgname=tsx-idled
-pkgver=0.3.8
+pkgver=0.3.15
 pkgrel=0
 pkgdesc="TSX idle daemon: backlight timeout, blank and wake, and the tsx-blank and tsx-display-power tools"
 url="https://github.com/tsx-mainline/tsx-aports"
 arch="armv7 aarch64"
 license="GPL-2.0-or-later"
-depends="tsx-base brightnessctl"
+depends="tsx-base>=0.3.15 brightnessctl"
 makedepends="linux-headers"
 # The panel software lives in /usr/local (and /opt/lva for the voice shim), as in the image.
 options="!check !fhs"
@@ -40,5 +41,5 @@ package() {
 }
 
 sha512sums="
-49e4d33852d9454a72bb53440f0a372e66e609f8f1d742ba0025be32c8a8fe2e41e27f460768f9cc0d41aa047b033f641cf834fad048c59b72cef826bc378118  tsx-linux-common-0.3.8.tar.gz
+75266ccf1e070cdb06e70b0dc386b7038a9fe1bc79bc6e081e4dd745e3dad946abee3e86a9854de5a533dc0c4998b65b5f5709e22ac1c0f00531485b5537b268  tsx-linux-common-0.3.15.tar.gz
 "

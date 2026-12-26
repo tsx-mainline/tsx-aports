@@ -15,8 +15,13 @@
 # 0.3.12: PRESENCE of hw.conf is the kind of the presence sensor (no, tof or pir;
 # a missing key means no sensor), presence-kind.sh and tsx_presence.py, and
 # tsx-panelctl reboot with the restart block of tsx-autoupdate.
+# 0.3.15: tsx-conf-migrate, conf.sh and tsx_conf.py for the settings files with a defaults
+# layer, and the old defaults in defaults/pre-split. base/src (tsx-conf.h) is source for
+# other packages and does not go on the panel. The root password note comes once per
+# login. TSX_BT_ACTIVE_DEFAULT of board.sh. A fixed brightness turns Auto brightness
+# off. Brightness learning shifts the curve. A DHCP retry after 3 s.
 pkgname=tsx-base
-pkgver=0.3.12
+pkgver=0.3.15
 pkgrel=0
 pkgdesc="TSX panel base system: config, hostname, data, clock, banner and the hardware seam"
 url="https://github.com/tsx-mainline/tsx-aports"
@@ -34,11 +39,13 @@ builddir="$srcdir/tsx-linux-common-$pkgver"
 package() {
 	mkdir -p "$pkgdir"
 	cp -a "$builddir"/base/. "$pkgdir"/
+	# base/src holds tsx-conf.h. Other packages include it at build time.
+	rm -rf "$pkgdir"/src
 	# The GitHub archive of a tag has group-writable files. tsx-config and the
 	# plugin loader of tsx-ha refuse a group-writable plugin.
 	chmod -R go-w "$pkgdir"
 }
 
 sha512sums="
-ee4604a0f44d3e47dc14485e134c366d45040543094731fe2f74e4dff828eed6c24e3c0cb8124608afd3601b4079340ecf3b91937827150376192ee6b42aa684  tsx-linux-common-0.3.12.tar.gz
+75266ccf1e070cdb06e70b0dc386b7038a9fe1bc79bc6e081e4dd745e3dad946abee3e86a9854de5a533dc0c4998b65b5f5709e22ac1c0f00531485b5537b268  tsx-linux-common-0.3.15.tar.gz
 "
