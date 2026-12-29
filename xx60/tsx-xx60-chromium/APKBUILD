@@ -12,6 +12,9 @@
 # rootfs/src/chromium-es2/ in tsx-xx60-linux, with the same tool and the same
 # signature list). With the patch, the GPU process of Chromium falls back to
 # GLES2 on the Mali-450 (lima, GLES2 only) and does not abort the GPU init.
+# A second patch (1 byte) stops a crash of the page during live video: the
+# linker of Alpine (mold 2.39.1) lost the alignment of a table that a NEON
+# load needs (tsx-xx60-linux issue #2). See "extra_sites" in sigs.json.
 # The build then republishes the result, signed with the project key.
 # If the build does not find the patch site (unknown sha256), or its bytes do
 # not match the recorded instruction pattern, the build FAILS and publishes
@@ -31,8 +34,8 @@
 #
 # depends= is a VERBATIM copy of the .PKGINFO of the real
 # chromium-152.0.7977.82-r0 package. It includes plain dependencies and so:
-# soname dependencies. We ship the identical binaries (except 2 patched
-# bytes), so the dependency set is the same as ours. A copy is more correct
+# soname dependencies. We ship the identical binaries (except the
+# patched bytes), so the dependency set is the same as ours. A copy is more correct
 # than a new derivation. The automatic ELF and soname scan of abuild
 # (options="tracedeps", the default) would need every one of these so:
 # libraries in the build container, to resolve names to package versions.
@@ -54,13 +57,16 @@
 # of the workspace, or the README section "Chromium".
 pkgname=tsx-xx60-chromium
 pkgver=152.0.7977.82
-pkgrel=0
+# pkgrel is the build number of this package. _alpinerel is the pkgrel of the
+# Alpine chromium package that it repacks. Raise only pkgrel for a new patch.
+pkgrel=1
+_alpinerel=0
 pkgdesc="Chromium web browser, repackaged with the Mali-450 ES2 fallback patch"
 url="https://www.chromium.org/Home"
 arch="armv7"
 license="BSD-3-Clause"
 depends="
-	chromium-common=$pkgver-r$pkgrel
+	chromium-common=$pkgver-r$_alpinerel
 	font-opensans
 	gtk+3.0
 	icu-data-full
@@ -133,7 +139,9 @@ depends="
 	so:libzstd.so.1
 	"
 makedepends="python3"
-provides="chromium=$pkgver-r$pkgrel cmd:chromium=$pkgver-r$pkgrel cmd:chromium-browser=$pkgver-r$pkgrel"
+# The Alpine version, not the version of this package: a panel can have the
+# world pin chromium=<Alpine version>.
+provides="chromium=$pkgver-r$_alpinerel cmd:chromium=$pkgver-r$_alpinerel cmd:chromium-browser=$pkgver-r$_alpinerel"
 replaces="chromium"
 # suid: usr/lib/chromium/chrome-sandbox is a setuid root binary on purpose,
 # like in the chromium package of Alpine. It drops its privileges again after
@@ -141,16 +149,16 @@ replaces="chromium"
 # refuses to package a setuid binary. !tracedeps: see the depends= comment
 # above.
 options="net suid !tracedeps"
-source="chromium-$pkgver-r$pkgrel.apk::https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/chromium-$pkgver-r$pkgrel.apk
+source="chromium-$pkgver-r$_alpinerel.apk::https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/chromium-$pkgver-r$_alpinerel.apk
 	patch-chromium.py
 	sigs.json"
 
 # The release asset of this repo: the original Alpine file, not changed.
-_relurl=https://github.com/tsx-mainline/tsx-aports/releases/download/alpine-armv7-chromium-$pkgver-r$pkgrel
+_relurl=https://github.com/tsx-mainline/tsx-aports/releases/download/alpine-armv7-chromium-$pkgver-r$_alpinerel
 # TSX_CHROMIUM_CDN_FAIL=1 makes the Alpine CDN download fail (a test of the
 # fallback).
 fetch() {
-	local f=chromium-$pkgver-r$pkgrel.apk
+	local f=chromium-$pkgver-r$_alpinerel.apk
 	mkdir -p "$SRCDEST"
 	if [ ! -s "$SRCDEST/$f" ]; then
 		if [ -n "$TSX_CHROMIUM_CDN_FAIL" ] || ! uri_fetch "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/$f"; then
@@ -168,7 +176,7 @@ build() {
 	# An .apk is a concatenation of gzip members (signature, control, data).
 	# A plain tar -xzf reads all of them. Remove the control metadata files
 	# that it also extracts.
-	tar -xzf "$srcdir"/chromium-$pkgver-r$pkgrel.apk -C extract
+	tar -xzf "$srcdir"/chromium-$pkgver-r$_alpinerel.apk -C extract
 	rm -f extract/.PKGINFO extract/.SIGN.RSA.*
 
 	BIN=extract/usr/lib/chromium/chromium
@@ -192,6 +200,6 @@ package() {
 
 sha512sums="
 6173544374e822c7d25b581d63f6bdb548083e69e9caeb44924a0a4e0508b6d56b155fb5732b6aa573ea45b64c94223a0664e1ad0f5378325aa2b944e3a31adc  chromium-152.0.7977.82-r0.apk
-aa0dfa58e337d7e128a9d25c7becb49296deaa82e6b401b1f506237ff6e37f317616bf436c3ca3c24763b2dfd6ae502f571d61ed8d87ddf1f5f1701a1444adad  patch-chromium.py
-f883cc9603162f5b5d89e2c19c4999b859be92aaeaafa874e93d37088aa3c09da8a734fb7e36249690b6837374dd669a7b107140fb895bc640592118ab423525  sigs.json
+f336caa6d3d5d42170a7ecfc6f524c3c2c400b4fb7c8b5415ef2759aca2ea0838232e480f6445c6cdae041cf68767e2d7cd9ad13be16025f2303db7460a4dd45  patch-chromium.py
+87f69f1864a91f971dbae289d6cda56c7260458e9dec83468f8d9afb3c53c99c9e75a756eba7bcca828957c9b332d9869e1218669d9fb4bda7b6ed66fcde53d9  sigs.json
 "

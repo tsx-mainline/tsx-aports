@@ -519,7 +519,7 @@ jobs:
       - name: Check Alpine for a newer chromium build
         id: check
         run: |
-          CURRENT=$(sed -n 's/^pkgver=//p' xx60/tsx-xx60-chromium/APKBUILD)-r$(sed -n 's/^pkgrel=//p' xx60/tsx-xx60-chromium/APKBUILD)
+          CURRENT=$(sed -n 's/^pkgver=//p' xx60/tsx-xx60-chromium/APKBUILD)-r$(sed -n 's/^_alpinerel=//p' xx60/tsx-xx60-chromium/APKBUILD)
           LATEST=$(curl -fsSL https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/APKINDEX.tar.gz \
             | tar -xzO APKINDEX | awk '/^P:chromium$/{p=1} p&&/^V:/{print substr($0,3); exit}')
           echo "current=$CURRENT latest=$LATEST"
@@ -543,7 +543,12 @@ jobs:
         env:
           LATEST: ${{ steps.check.outputs.version }}
         run: |
-          sed -i "s/^pkgver=.*/pkgver=${LATEST%-r*}/; s/^pkgrel=.*/pkgrel=${LATEST##*-r}/" xx60/tsx-xx60-chromium/APKBUILD
+          f=xx60/tsx-xx60-chromium/APKBUILD
+          # A new pkgver starts at pkgrel 0. A new Alpine build of the same
+          # pkgver raises pkgrel, so that the panels see a new version.
+          rel=0
+          [ "$(sed -n 's/^pkgver=//p' $f)" != "${LATEST%-r*}" ] || rel=$(( $(sed -n 's/^pkgrel=//p' $f) + 1 ))
+          sed -i "s/^pkgver=.*/pkgver=${LATEST%-r*}/; s/^pkgrel=.*/pkgrel=$rel/; s/^_alpinerel=.*/_alpinerel=${LATEST##*-r}/" $f
 
       # This run uses a throwaway key. It only proves that the repack works,
       # and it publishes nothing. The merged pull request starts the real build.

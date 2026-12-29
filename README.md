@@ -86,7 +86,7 @@ This order is safe for every other package name. Only `tsx-xx60-chromium` and `t
 - `xx60/tsx-xx60-kernel-stable` and `xx60/tsx-xx60-kernel-lts` are BINARY packages of an already-built kernel (see "Kernel packages" below). They install side by side. The rootfs of a panel has both.
 - `common/tensorflow-lite-c` is the TFLite C library for the wakeword models of the voice satellite.
 - `common/tsx-panel-app` is the shared part of the panel app of tsx-linux-common (experimental): the service, the layout checker and the layout editor of the setup page. Its install scripts make the user `tsx-panel-app`, which runs the program. It has `arch=noarch`. The program itself comes from a family package. The xx60 family uses the browser kiosk and has no such package.
-- `xx60/tsx-xx60-chromium` is the armv7 `chromium` .apk from Alpine, repacked with the 2-byte ES3->ES2 EGL fallback patch. The build applies the patch (see "Chromium" below). The package has `provides=chromium=<same version>`.
+- `xx60/tsx-xx60-chromium` is the armv7 `chromium` .apk from Alpine, repacked with the 2-byte ES3->ES2 EGL fallback patch and a 1-byte patch for live video. The build applies the patches (see "Chromium" below). The package has `provides=chromium=<Alpine version>`.
 - `xx60/tsx-xx60-wlroots0.20` is the Alpine `wlroots0.20` recipe with one patch. The Meson CRTC has no gamma LUT. Without the patch, the first `output * power on` of sway after `output * power off` fails, and the screen stays off. The package has `provides=wlroots0.20=<same version>` and works like `tsx-xx60-chromium` (see "Which chromium wins"). Its `pkgver` and `pkgrel` must be equal to the Alpine package. The job `wlroots-watch` opens an issue when Alpine publishes another `wlroots0.20` build.
 
   To go back to the Alpine package when an Alpine build has the fix:
@@ -358,18 +358,18 @@ A panel without WAN access cannot reach the Alpine repositories. `tsx-autoupdate
 The build does not compile Chromium from source, because a from-source build takes hours. CI tracks the `chromium` armv7 package of Alpine v3.24. For each new version it does these steps:
 
 1. It downloads the `.apk`.
-2. It applies the 2-byte ES3->ES2 EGL context fallback patch. See `xx60/tsx-xx60-chromium/patch-chromium.py` and `sigs.json`. They come from `tsx-xx60-linux/rootfs/src/chromium-es2/`, with the same tool and the same signature list.
+2. It applies the 2-byte ES3->ES2 EGL context fallback patch. See `xx60/tsx-xx60-chromium/patch-chromium.py` and `sigs.json`. They come from `tsx-xx60-linux/rootfs/src/chromium-es2/`, with the same tool and the same signature list. The same tool applies a second patch, which stops a crash of the page during live video (section "Live video crash" of the README in that directory).
 3. It republishes the package as `tsx-xx60-chromium`, signed with the project key.
 
 **If the build does not find the patch site, or its bytes do not match the recorded signature, the build fails. It publishes nothing.** Panels keep the previous build until a person derives a new signature. See the README of that directory, section "Add a new Chromium package version".
 
 `depends=` is a verbatim copy of the `.PKGINFO` of the upstream package. It includes plain dependencies and `so:` soname dependencies. It is not the result of the automatic ELF scan of abuild (`options=!tracedeps`). The package holds the same binaries as the Alpine package, so the Alpine list describes them. The scan would also need about 60 shared libraries in the build container, only to resolve names to versions.
 
-Alpine switched off the armv7 build of `chromium` on 2026-10-15 (see "Kept Alpine packages"). The recipe stays at 152.0.7977.82-r0. Its `fetch()` takes the Alpine `.apk` from the Alpine CDN first. If the CDN does not have the file, it takes the same file from the release `alpine-armv7-chromium-152.0.7977.82-r0` of this repo. That asset is the original Alpine file, not changed, and the `sha512sums` check is the same for both sources. To test the fallback, set `TSX_CHROMIUM_CDN_FAIL=1` for `abuild fetch`.
+Alpine switched off the armv7 build of `chromium` on 2026-10-15 (see "Kept Alpine packages"). The recipe stays at the Alpine build 152.0.7977.82-r0. `_alpinerel` in the APKBUILD is the `pkgrel` of that Alpine package, and `pkgrel` is the build number of `tsx-xx60-chromium`. Raise only `pkgrel` when a patch changes. Its `fetch()` takes the Alpine `.apk` from the Alpine CDN first. If the CDN does not have the file, it takes the same file from the release `alpine-armv7-chromium-152.0.7977.82-r0` of this repo. That asset is the original Alpine file, not changed, and the `sha512sums` check is the same for both sources. To test the fallback, set `TSX_CHROMIUM_CDN_FAIL=1` for `abuild fetch`.
 
 ### Which chromium wins
 
-`tsx-xx60-chromium` sets `provides="chromium=<same version>"` and `replaces="chromium"`. With this repo listed, `apk add chromium` (or a pin in the `packages.txt` of a rootfs) resolves to it. A consumer does not need to know the package name of this repo.
+`tsx-xx60-chromium` sets `provides="chromium=<Alpine version>"` and `replaces="chromium"`. With this repo listed, `apk add chromium` (or a pin in the `packages.txt` of a rootfs) resolves to it. A consumer does not need to know the package name of this repo.
 
 apk does **not** prefer a literal pkgname match over a `provides=` virtual match. When the Alpine `chromium` and `tsx-xx60-chromium` have the same version, apk picks the one whose repository is FIRST in `/etc/apk/repositories`:
 
