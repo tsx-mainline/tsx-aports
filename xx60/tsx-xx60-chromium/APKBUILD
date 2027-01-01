@@ -149,12 +149,15 @@ replaces="chromium"
 # refuses to package a setuid binary. !tracedeps: see the depends= comment
 # above.
 options="net suid !tracedeps"
-source="chromium-$pkgver-r$_alpinerel.apk::https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/chromium-$pkgver-r$_alpinerel.apk
+# The release asset of this repo: the original Alpine file, not changed.
+# source= names it, because scripts/build.sh --skip-unreachable skips a package
+# whose source= URL gives 404, and Alpine removed its file. fetch() still tries
+# the Alpine CDN first.
+_relurl=https://github.com/tsx-mainline/tsx-aports/releases/download/alpine-armv7-chromium-$pkgver-r$_alpinerel
+source="chromium-$pkgver-r$_alpinerel.apk::$_relurl/chromium-$pkgver-r$_alpinerel.apk
 	patch-chromium.py
 	sigs.json"
 
-# The release asset of this repo: the original Alpine file, not changed.
-_relurl=https://github.com/tsx-mainline/tsx-aports/releases/download/alpine-armv7-chromium-$pkgver-r$_alpinerel
 # TSX_CHROMIUM_CDN_FAIL=1 makes the Alpine CDN download fail (a test of the
 # fallback).
 fetch() {
